@@ -1,0 +1,17 @@
+# Allow-list: a file is private unless it is named here.
+/*
+!/.gitignore
+!/.github/
+!/README.md
+!/LICENSE
+!/CREDITS.md
+!/package.json
+!/package-lock.json
+!/docs/
+!/tests/
+!/tools/
+!/web/
+
+# Written by the collector on the server, never part of the repository.
+/web/data.json
+/web/riwayat.json
