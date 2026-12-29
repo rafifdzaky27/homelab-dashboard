@@ -1,0 +1,4 @@
+# Copy to a private place. One line for every /buka/ link in the collector config.
+redir /buka/jellyfin http://media.example:8096 302
+redir /buka/pihole http://dns.example/admin 302
+redir /buka/grafana http://monitoring.example:3000 302

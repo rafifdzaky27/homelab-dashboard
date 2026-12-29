@@ -1,0 +1,29 @@
+[Unit]
+Description=Homelab dashboard collector
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=homelab-dashboard
+# Caddy serves this directory, so it is readable but only the collector can write to it.
+StateDirectory=homelab-dashboard
+StateDirectoryMode=0755
+ExecStart=/usr/bin/python3 -B /opt/homelab-dashboard/collector/collector.py --config /etc/homelab-dashboard/collector.toml --out /var/lib/homelab-dashboard
+Restart=always
+RestartSec=15
+MemoryMax=200M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+# The collector only ever talks to Prometheus on this machine.
+IPAddressDeny=any
+IPAddressAllow=localhost
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

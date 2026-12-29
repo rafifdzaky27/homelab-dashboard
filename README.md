@@ -95,7 +95,15 @@ npm start
 
 Open <http://localhost:4173/>. Without `--once` it writes `data.json` every 30 seconds and `riwayat.json` every five minutes. When Prometheus or its rules stop, it writes nothing, so the page shows old data as old.
 
-`collector/tailscale_sender.py` is optional. It runs on a machine in your tailnet and sends whether your listed laptop, tablet or phone is online.
+To install it, copy the example files to `pribadi/` as `collector.toml` and `links.caddy`, fill them in and run:
+
+```bash
+deploy/deploy.sh user@monitoring-machine
+```
+
+This sets up the collector as a systemd service and the page on port 8080 behind a read-only Caddy container. The page has no login: keep the port inside your network or VPN. Running it again updates the installation and first saves the previous one in `/var/backups`.
+
+`collector/tailscale_sender.py` is optional. It runs on a machine in your tailnet and sends whether your listed laptop, tablet or phone is online. Install it with `deploy/deploy.sh --sender user@that-machine`.
 
 ## Tests
 
@@ -115,6 +123,7 @@ The tests drive the page in Chromium. They check every state at 15 widths from 3
 | `web/` | The page. Everything except `web/contoh/` goes on the server |
 | `web/contoh/` | Sample data, one folder per state |
 | `collector/` | The collector, its example config and the Tailscale sender |
+| `deploy/` | Install script, systemd units and web server config |
 | `tests/` | Browser and collector tests |
 | `tools/serve.mjs` | Local server |
 | `tools/build-samples.mjs` | Writes the sample data |

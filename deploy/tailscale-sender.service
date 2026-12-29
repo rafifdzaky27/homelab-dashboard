@@ -1,0 +1,14 @@
+[Unit]
+Description=Send the state of a few Tailscale devices to Prometheus
+After=network-online.target tailscaled.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+ExecStart=/bin/sh -c 'tailscale status --json | /usr/bin/python3 -B /opt/homelab-dashboard/tailscale_sender.py --config /etc/homelab-dashboard/sender.json'
+TimeoutStartSec=25
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
