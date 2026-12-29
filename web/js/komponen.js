@@ -10,7 +10,7 @@ export function layar() {
 
 // Symbols are Lucide names, logos are files in aset/ikon.
 const IKON = {
-  nuvio: 'play', pitwall: 'flag', gym: 'dumbbell', opengym: 'dumbbell', paper: 'newspaper', wartafajar: 'newspaper', epigraph: 'book-open', portfolio: 'globe',
+  nuvio: ['nuvio'], pitwall: ['pitwall'], gym: ['opengym'], opengym: ['opengym'], paper: ['wartafajar'], wartafajar: ['wartafajar'], epigraph: ['epigraph'], portfolio: ['portfolio'],
   server: 'server', laptop: 'laptop', mybook: 'hard-drive', proxy: 'globe', wireguard: 'globe', monitoring: 'activity', infra: 'server',
   jellyfin: ['jellyfin'], arr: ['radarr', 'sonarr'], claude: ['claude'], radarr: ['radarr'], sonarr: ['sonarr'], dispatcharr: ['dispatcharr'],
   adguard: ['adguard'], pihole: ['pihole'], proxmox: ['proxmox'], grafana: ['grafana'], tailscale: ['tailscale'], cloudflare: ['cloudflare'],

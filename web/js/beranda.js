@@ -132,7 +132,7 @@ function kecil(d, v, L) {
   if (L === 'hp') {
     if (hilang) baris = `${titik('unknown')}<span>Tanpa riwayat</span>`;
     else if (d.id === 'mybook') baris = `${tepi(s) ? titik(s) : ''}<span class="${v.basi ? 'pudar' : ''}">${[d.size, disk ? `terisi ${Math.round(d.disk)}%` : 'data belum tersedia'].filter(Boolean).join(', ')}</span>`;
-    else baris = `${titik(s)}<span>${d.status === 'offline' && lihat ? `Offline, ${lihat} lalu` : STATUS[d.status]?.teks}</span>`;
+    else baris = `${titik(s)}<span>${d.status === 'offline' && lihat ? `Offline, ${lihat} lalu` : (STATUS[d.status] ?? STATUS.unknown).teks}</span>`;
     baris = `<p class="label sub">${baris}</p>`;
   } else {
     baris = `<p class="label sub">${esc(d.subtitle ?? '')}</p>`;

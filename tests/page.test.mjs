@@ -160,12 +160,13 @@ describe('detail panel', { concurrency: 4 }, () => {
 
   test('the sheet on a phone closes by dragging it down', async () => {
     const page = await open('normal', PHONE);
-    await page.click('a[href="#mesin/nuvio"]'); await page.waitForSelector('dialog[open]'); await page.waitForTimeout(400);
+    await page.click('a[href="#mesin/nuvio"]'); await page.waitForSelector('dialog[open]');
+    // The sheet slides in; measured any earlier, the grabber is not where the mouse will press.
+    await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished)));
     const box = await page.locator('#pegangan').boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + 8); await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2, box.y + 200, { steps: 6 }); await page.mouse.up();
-    await page.waitForTimeout(150);
-    assert.equal(await page.locator('dialog[open]').count(), 0);
+    await page.waitForSelector('dialog[open]', { state: 'detached', timeout: 5000 });
     await page.close();
   });
 });
@@ -222,6 +223,21 @@ describe('data', { concurrency: 4 }, () => {
     const page = await open('sebagian');
     assert.doesNotMatch(await page.textContent('body'), /undefined|NaN|null/);
     await page.close();
+  });
+
+  test('a device that was never heard of is unknown on every screen size', async () => {
+    const bare = await json('normal');
+    for (const d of bare.devices.filter((x) => ['laptop', 'ipad', 'iphone'].includes(x.id))) for (const k of ['status', 'last_seen']) delete d[k];
+    bare.tailscale = bare.tailscale.map(({ id, os }) => ({ id, os }));
+    for (const viewport of [PHONE, { width: 834, height: 1194 }, { width: 1194, height: 834 }, LAPTOP]) {
+      const page = await browser.newPage({ viewport });
+      await live((r) => reply(r, at(bare, Date.now())))(page);
+      await page.goto(base); await page.waitForSelector('[data-kunci="laptop"]');
+      const text = await page.textContent('main');
+      assert.doesNotMatch(text, /undefined|NaN|null/, `${viewport.width}`);
+      assert.match(await page.textContent('[data-kunci="laptop"]'), /Tidak diketahui/);
+      await page.close();
+    }
   });
 
   test('server RAM at 80% is not a problem and offline devices do not count', async () => {
