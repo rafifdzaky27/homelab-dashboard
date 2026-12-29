@@ -13,8 +13,8 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image
 
-OUT = pathlib.Path(__file__).parent.parent / "web/aset"
-FOG = {"kabut-tipis": (0x9F, 0xB6, 0xBD), "kabut-tebal": (0x6E, 0x85, 0x8D), "kabut-memuat": (0x6E, 0x85, 0x8D)}
+OUT = pathlib.Path(__file__).parent.parent / "web/assets"
+FOG = {"fog-thin": (0x9F, 0xB6, 0xBD), "fog-thick": (0x6E, 0x85, 0x8D), "fog-loading": (0x6E, 0x85, 0x8D)}
 SYMBOLS = "\u2010\u2011\u2012\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u2030\u2032\u2033\u20ac\u2122\u2190\u2192\u2212\u2248\u2264\u2265"
 
 font = TTFont(sys.argv[1])
@@ -29,7 +29,7 @@ font.flavor = "woff2"
 font.save(OUT / "font/Inter.woff2")
 
 for name, colour in FOG.items():
-    path = OUT / f"latar/{name}.webp"
+    path = OUT / f"background/{name}.webp"
     mask = Image.open(path).convert("RGBA").getchannel("A")
     if mask.width > 240:
         mask = mask.resize((240, round(240 * mask.height / mask.width)), Image.LANCZOS)

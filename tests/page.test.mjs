@@ -16,18 +16,18 @@ async function open(state, viewport = LAPTOP, { hash = '', prepare, ...options }
   page.on('pageerror', (e) => page.trouble.push(e.message));
   page.on('request', (r) => { if (!r.url().startsWith(base) && !r.url().startsWith('data:')) page.trouble.push(`external: ${r.url()}`); });
   await prepare?.(page);
-  await page.goto(`${base}/${state ? `?keadaan=${state}` : ''}${hash}`);
-  if (state !== 'memuat') await page.waitForSelector('#gagang, .kepala .basi, .hari');
+  await page.goto(`${base}/${state ? `?state=${state}` : ''}${hash}`);
+  if (state !== 'loading') await page.waitForSelector('#handle, .header .stale, .day');
   return page;
 }
-const status = (page) => page.textContent('.kepala .status');
+const status = (page) => page.textContent('.header .status');
 
 describe('every state fits every width', { concurrency: 6 }, () => {
-  const VIEWS = ['normal', 'cek', 'mati', 'putus', 'basi', 'banyak', 'sebagian', 'mundur', 'memuat'];
+  const VIEWS = ['normal', 'warning', 'down', 'disconnected', 'stale', 'many', 'partial', 'rewind', 'loading'];
   const WIDTHS = [320, 360, 402, 560, 699, 700, 834, 1023, 1024, 1194, 1319, 1320, 1440, 1920, 2560];
   for (const state of VIEWS) test(state, async () => {
     const page = await open(state), found = [];
-    for (const hash of state === 'memuat' ? [''] : ['', '#aktivitas', '#mesin/arr', '#aplikasi/jellyfin']) {
+    for (const hash of state === 'loading' ? [''] : ['', '#activity', '#machine/arr', '#app/jellyfin']) {
       await page.evaluate((h) => { location.hash = h; }, hash);
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
@@ -38,27 +38,27 @@ describe('every state fits every width', { concurrency: 6 }, () => {
           const out = [];
           if (document.documentElement.scrollWidth > innerWidth) out.push(`page is ${document.documentElement.scrollWidth} wide`);
           // Text must stay inside its card.
-          for (const card of document.querySelectorAll('.kartu, .aplikasi.kaca, .kartu-masalah, dialog[open]')) {
+          for (const card of document.querySelectorAll('.card, .app.glass, .problem-card, dialog[open]')) {
             const c = card.getBoundingClientRect();
-            for (const e of card.querySelectorAll('.angka, .label, h3, .nama, .kalimat, .tombol')) {
+            for (const e of card.querySelectorAll('.number, .label, h3, .name, .sentence, .button')) {
               const r = e.getBoundingClientRect();
-              if (r.width && (r.right > c.right + 1 || r.left < c.left - 1)) out.push(`"${e.textContent.trim().slice(0, 30)}" leaves ${card.dataset.kunci ?? card.className}`);
+              if (r.width && (r.right > c.right + 1 || r.left < c.left - 1)) out.push(`"${e.textContent.trim().slice(0, 30)}" leaves ${card.dataset.key ?? card.className}`);
             }
           }
           // Status, age and summary share one row and must not overlap.
-          const [a, b] = ['.baris-status', '.kepala .ringkas'].map((q) => document.querySelector(q)?.getBoundingClientRect());
+          const [a, b] = ['.status-row', '.header .summary'].map((q) => document.querySelector(q)?.getBoundingClientRect());
           if (a && b) {
-            const last = Math.max(...[...document.querySelectorAll('.baris-status > *')].map((e) => e.getBoundingClientRect().right));
+            const last = Math.max(...[...document.querySelectorAll('.status-row > *')].map((e) => e.getBoundingClientRect().right));
             if (last > b.left + 1 && a.bottom > b.top + 1 && a.top < b.bottom - 1) out.push('status overlaps summary');
           }
           // The navigation floats over the header and the text must not run under it.
-          const nav = document.querySelector('#navigasi').getBoundingClientRect();
-          if (innerWidth >= 1024) for (const e of document.querySelectorAll('.kepala .status, .kepala .diperbarui, .kepala .ringkas li')) {
+          const nav = document.querySelector('#navigation').getBoundingClientRect();
+          if (innerWidth >= 1024) for (const e of document.querySelectorAll('.header .status, .header .updated, .header .summary li')) {
             const r = e.getBoundingClientRect();
             if (r.width && r.right > nav.left && r.left < nav.right && r.bottom > nav.top && r.top < nav.bottom) out.push(`"${e.textContent.trim().slice(0, 30)}" is under the navigation`);
           }
           // Problem cards have a fixed height.
-          for (const e of document.querySelectorAll('.kartu-masalah')) if (e.scrollHeight > e.clientHeight + 1) out.push(`problem card ${e.dataset.kunci} is cut off`);
+          for (const e of document.querySelectorAll('.problem-card')) if (e.scrollHeight > e.clientHeight + 1) out.push(`problem card ${e.dataset.key} is cut off`);
           return out;
         }, width);
         found.push(...bad.map((b) => `${hash || 'home'} at ${width}px: ${b}`));
@@ -73,45 +73,45 @@ describe('every state fits every width', { concurrency: 6 }, () => {
 describe('handle on the 24 hour line', { concurrency: 4 }, () => {
   test('dragging shows an earlier moment, the button returns to now', async () => {
     const page = await open('normal');
-    const now = await page.textContent('[data-kunci="server"]');
-    const box = await page.locator('#gagang').boundingBox();
+    const now = await page.textContent('[data-key="server"]');
+    const box = await page.locator('#handle').boundingBox();
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
     await page.mouse.move(x, y); await page.mouse.down();
     await page.mouse.move(x - 300, y, { steps: 8 }); await page.waitForTimeout(100);
-    assert.match(await page.textContent('.pil-jam'), /\d\d:\d\d/);
+    assert.match(await page.textContent('.clock-pill'), /\d\d:\d\d/);
     await page.mouse.up();
-    assert.match(await page.textContent('#diperbarui'), /^As it was/);
-    assert.notEqual(await page.textContent('[data-kunci="server"]'), now);
-    await page.click('#kembali');
-    assert.match(await page.textContent('#diperbarui'), /^Updated/);
-    assert.equal(await page.textContent('[data-kunci="server"]'), now);
+    assert.match(await page.textContent('#updated'), /^As it was/);
+    assert.notEqual(await page.textContent('[data-key="server"]'), now);
+    await page.click('#back');
+    assert.match(await page.textContent('#updated'), /^Updated/);
+    assert.equal(await page.textContent('[data-key="server"]'), now);
     await page.close();
   });
 
   test('works from the keyboard', async () => {
     const page = await open('normal');
-    await page.focus('#gagang');
-    const value = () => page.getAttribute('#gagang', 'aria-valuenow').then(Number);
+    await page.focus('#handle');
+    const value = () => page.getAttribute('#handle', 'aria-valuenow').then(Number);
     await page.keyboard.press('ArrowLeft'); assert.equal(await value(), -5);
     await page.keyboard.press('PageDown'); assert.equal(await value(), -65);
     await page.keyboard.press('ArrowRight'); assert.equal(await value(), -60);
     await page.keyboard.press('Home'); assert.equal(await value(), -1440);
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'gagang');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'handle');
     await page.keyboard.press('Escape'); assert.equal(await value(), 0);
     await page.close();
   });
 
   test('a past event is shown at its own time', async () => {
-    const page = await open('mundur');
-    await page.waitForFunction(() => document.querySelector('[data-kunci="server"]').textContent.includes('CPU'));
+    const page = await open('rewind');
+    await page.waitForFunction(() => document.querySelector('[data-key="server"]').textContent.includes('CPU'));
     assert.match(await status(page), /1 machine down/);
-    assert.match(await page.textContent('[data-kunci="infra"]'), /5 of 6 normal/);
+    assert.match(await page.textContent('[data-key="infra"]'), /5 of 6 normal/);
     await page.close();
   });
 
   test('is absent while data is stale', async () => {
-    const page = await open('basi');
-    assert.equal(await page.locator('#gagang').count(), 0);
+    const page = await open('stale');
+    assert.equal(await page.locator('#handle').count(), 0);
     assert.match(await status(page), /Last data 6 min ago/);
     await page.close();
   });
@@ -120,20 +120,20 @@ describe('handle on the 24 hour line', { concurrency: 4 }, () => {
 describe('detail panel', { concurrency: 4 }, () => {
   test('Escape closes it and focus returns to the card', async () => {
     const page = await open('normal');
-    await page.focus('a[href="#mesin/nuvio"]'); await page.keyboard.press('Enter');
+    await page.focus('a[href="#machine/nuvio"]'); await page.keyboard.press('Enter');
     await page.waitForSelector('dialog[open]');
     assert.match(await page.textContent('dialog'), /RAM by container/);
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog:not([open])', { state: 'attached' });
     await page.waitForTimeout(100);
-    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('href')), '#mesin/nuvio');
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('href')), '#machine/nuvio');
     assert.equal(new URL(page.url()).hash, '');
     await page.close();
   });
 
   test('memory and disks are shown in MB, GB or TB next to the percentage', async () => {
     const page = await open('normal');
-    const text = async (id) => { await page.evaluate((h) => { location.hash = h; }, `mesin/${id}`); await page.waitForSelector(`dialog[open][data-isi="mesin/${id}"]`); return page.textContent('#isi-detail'); };
+    const text = async (id) => { await page.evaluate((h) => { location.hash = h; }, `machine/${id}`); await page.waitForSelector(`dialog[open][data-content="machine/${id}"]`); return page.textContent('#detail-content'); };
     const nuvio = await text('nuvio');
     assert.match(nuvio, /CPU2 cores8%/); assert.match(nuvio, /RAM2\.2 of 3\.8 GB59%/); assert.match(nuvio, /Disk29\.8 of 62 GB48%/); assert.match(nuvio, /817 MB21%/);
     assert.match(await text('server'), /SSD184 of 348 GB53%/);
@@ -143,25 +143,25 @@ describe('detail panel', { concurrency: 4 }, () => {
 
   test('browser back closes it, an address opens it, an unknown id is ignored', async () => {
     const page = await open('normal');
-    await page.click('a[href="#mesin/claude"]'); await page.waitForSelector('dialog[open]');
+    await page.click('a[href="#machine/claude"]'); await page.waitForSelector('dialog[open]');
     await page.goBack(); await page.waitForTimeout(100);
     assert.equal(await page.locator('dialog[open]').count(), 0);
     await page.close();
-    const direct = await open('normal', LAPTOP, { hash: '#aplikasi/jellyfin' });
+    const direct = await open('normal', LAPTOP, { hash: '#app/jellyfin' });
     assert.match(await direct.textContent('dialog[open]'), /Response time/);
     await direct.close();
-    const unknown = await open('normal', LAPTOP, { hash: '#mesin/entah' });
+    const unknown = await open('normal', LAPTOP, { hash: '#machine/nobody' });
     assert.equal(await unknown.locator('dialog[open]').count(), 0);
     await unknown.close();
   });
 
   test('every machine, device and checked app has a detail', async () => {
     const page = await open('normal');
-    const links = await page.$$eval('main a[href^="#mesin/"], main a[href^="#aplikasi/"]', (a) => a.map((e) => e.getAttribute('href')));
+    const links = await page.$$eval('main a[href^="#machine/"], main a[href^="#app/"]', (a) => a.map((e) => e.getAttribute('href')));
     assert.ok(links.length > 20);
     for (const link of links) {
       await page.evaluate((h) => { location.hash = h; }, link);
-      await page.waitForSelector(`dialog[open][data-isi="${link.slice(1)}"]`);
+      await page.waitForSelector(`dialog[open][data-content="${link.slice(1)}"]`);
       assert.doesNotMatch(await page.textContent('dialog'), /undefined|NaN|null/, link);
     }
     assert.deepEqual(page.trouble, []);
@@ -170,10 +170,10 @@ describe('detail panel', { concurrency: 4 }, () => {
 
   test('the sheet on a phone closes by dragging it down', async () => {
     const page = await open('normal', PHONE);
-    await page.click('a[href="#mesin/nuvio"]'); await page.waitForSelector('dialog[open]');
+    await page.click('a[href="#machine/nuvio"]'); await page.waitForSelector('dialog[open]');
     // The sheet slides in; measured any earlier, the grabber is not where the mouse will press.
     await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished)));
-    const box = await page.locator('#pegangan').boundingBox();
+    const box = await page.locator('#grabber').boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + 8); await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2, box.y + 200, { steps: 6 }); await page.mouse.up();
     await page.waitForSelector('dialog[open]', { state: 'detached', timeout: 5000 });
@@ -182,11 +182,11 @@ describe('detail panel', { concurrency: 4 }, () => {
 });
 
 describe('data', { concurrency: 4 }, () => {
-  const json = async (state) => (await fetch(`${base}/contoh/${state}/data.json`)).json();
-  // Without ?keadaan the page reads data.json like it does on the server.
+  const json = async (state) => (await fetch(`${base}/samples/${state}/data.json`)).json();
+  // Without ?state the page reads data.json like it does on the server.
   const live = (answer) => async (page) => {
     await page.route('**/data.json', (r) => answer(r));
-    await page.route('**/riwayat.json', (r) => r.fulfill({ status: 404, body: '' }));
+    await page.route('**/history.json', (r) => r.fulfill({ status: 404, body: '' }));
   };
   const at = (data, now) => ({ ...data, updated_at: new Date(now).toISOString() });
   const reply = (r, data) => r.fulfill({ contentType: 'application/json', headers: { date: new Date().toUTCString() }, body: JSON.stringify(data) });
@@ -196,10 +196,10 @@ describe('data', { concurrency: 4 }, () => {
     const page = await open('', LAPTOP, { prepare: live((r) => {
       const d = at(structuredClone(sample), Date.now()); if (n++) d.devices.find((x) => x.id === 'server').cpu = 77; return reply(r, d);
     }) });
-    await page.evaluate(() => { scrollTo(0, 400); window.card = document.querySelector('[data-kunci="server"]'); document.querySelector('a[href="#mesin/nuvio"]').focus({ preventScroll: true }); });
+    await page.evaluate(() => { scrollTo(0, 400); window.card = document.querySelector('[data-key="server"]'); document.querySelector('a[href="#machine/nuvio"]').focus({ preventScroll: true }); });
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await page.waitForFunction(() => document.querySelector('[data-kunci="server"]').textContent.includes('77%'));
-    assert.deepEqual(await page.evaluate(() => [scrollY, window.card === document.querySelector('[data-kunci="server"]'), document.activeElement.getAttribute('href')]), [400, true, '#mesin/nuvio']);
+    await page.waitForFunction(() => document.querySelector('[data-key="server"]').textContent.includes('77%'));
+    assert.deepEqual(await page.evaluate(() => [scrollY, window.card === document.querySelector('[data-key="server"]'), document.activeElement.getAttribute('href')]), [400, true, '#machine/nuvio']);
     await page.close();
   });
 
@@ -207,7 +207,7 @@ describe('data', { concurrency: 4 }, () => {
     const sample = await json('normal');
     const page = await open('', LAPTOP, { prepare: live((r) => reply(r, at(sample, Date.now() - 200e3))) });
     assert.match(await status(page), /Last data 3 min ago/);
-    assert.equal(await page.locator('.lencana.normal').count(), 0);
+    assert.equal(await page.locator('.badge.normal').count(), 0);
     await page.close();
   });
 
@@ -230,7 +230,7 @@ describe('data', { concurrency: 4 }, () => {
   });
 
   test('missing values are shown as missing', async () => {
-    const page = await open('sebagian');
+    const page = await open('partial');
     assert.doesNotMatch(await page.textContent('body'), /undefined|NaN|null/);
     await page.close();
   });
@@ -242,10 +242,10 @@ describe('data', { concurrency: 4 }, () => {
     for (const viewport of [PHONE, { width: 834, height: 1194 }, { width: 1194, height: 834 }, LAPTOP]) {
       const page = await browser.newPage({ viewport });
       await live((r) => reply(r, at(bare, Date.now())))(page);
-      await page.goto(base); await page.waitForSelector('[data-kunci="laptop"]');
+      await page.goto(base); await page.waitForSelector('[data-key="laptop"]');
       const text = await page.textContent('main');
       assert.doesNotMatch(text, /undefined|NaN|null/, `${viewport.width}`);
-      assert.match(await page.textContent('[data-kunci="laptop"]'), /Unknown/);
+      assert.match(await page.textContent('[data-key="laptop"]'), /Unknown/);
       await page.close();
     }
   });
@@ -253,16 +253,16 @@ describe('data', { concurrency: 4 }, () => {
   test('server RAM at 80% is not a problem and offline devices do not count', async () => {
     const page = await open('normal');
     assert.match(await status(page), /All normal/);
-    assert.match(await page.textContent('.ringkas'), /80%/);
-    assert.equal(await page.locator('main .cek, main .mati').count(), 0);
+    assert.match(await page.textContent('.summary'), /80%/);
+    assert.equal(await page.locator('main .warning, main .down').count(), 0);
     await page.close();
   });
 });
 
 test('apps open in one tap and touch targets are large enough', async () => {
   const page = await open('normal', PHONE, { hasTouch: true });
-  assert.equal(await page.getAttribute('[data-kunci="jellyfin"] .buka', 'target'), '_blank');
-  const small = await page.$$eval('main a, main button, nav a, #gagang', (all) => all.map((e) => {
+  assert.equal(await page.getAttribute('[data-key="jellyfin"] .open', 'target'), '_blank');
+  const small = await page.$$eval('main a, main button, nav a, #handle', (all) => all.map((e) => {
     const r = e.getBoundingClientRect(), a = getComputedStyle(e, '::after');
     return [e.getAttribute('href') ?? e.id, Math.max(r.width, parseFloat(a.width) || 0), Math.max(r.height, parseFloat(a.height) || 0)];
   }).filter(([, w, h]) => w < 44 || h < 24));
@@ -272,7 +272,7 @@ test('apps open in one tap and touch targets are large enough', async () => {
 
 test('reduced motion turns animation off', async () => {
   const page = await open('normal', LAPTOP, { reducedMotion: 'reduce' });
-  await page.click('a[href="#mesin/nuvio"]'); await page.waitForSelector('dialog[open]');
+  await page.click('a[href="#machine/nuvio"]'); await page.waitForSelector('dialog[open]');
   const running = await page.evaluate(() => document.getAnimations().filter((a) => a.effect.getComputedTiming().duration > 1).map((a) => `${a.animationName ?? a.transitionProperty} ${a.effect.target?.className} ${a.effect.pseudoElement}`));
   assert.deepEqual(running, []);
   await page.close();

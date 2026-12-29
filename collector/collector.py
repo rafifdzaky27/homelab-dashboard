@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reads Prometheus and writes data.json and riwayat.json for the dashboard.
+"""Reads Prometheus and writes data.json and history.json for the dashboard.
 
 Usage: collector.py --config collector.toml --out /srv/homelab [--once]
 
@@ -620,7 +620,7 @@ class Collector:
             }) for e in events],
         }
 
-    # ---------- riwayat.json ----------
+    # ---------- history.json ----------
 
     def history(self, now):
         c, step = self.config, 5 * MINUTE
@@ -702,7 +702,7 @@ def main():
         try:
             write(config, args.out, "data.json", collector.data(began))
             if began - history_at >= 5 * MINUTE:
-                write(config, args.out, "riwayat.json", collector.history(began))
+                write(config, args.out, "history.json", collector.history(began))
                 history_at = began
             if broken:
                 log("working again")

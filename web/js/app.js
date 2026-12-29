@@ -1,203 +1,203 @@
-import { tempel } from './dom.js';
-import { lama } from './format.js';
-import { bacaData, tampilanMundur, tampilanSekarang } from './tampilan.js';
-import { beranda } from './beranda.js';
-import { aktivitas } from './aktivitas.js';
+import { patch } from './dom.js';
+import { duration } from './format.js';
+import { readData, pastView, currentView } from './view.js';
+import { home } from './home.js';
+import { activity } from './activity.js';
 import { detail } from './detail.js';
-import { layar } from './komponen.js';
+import { layout } from './components.js';
 
-const JEDA = 30e3, SEHARI = 1440;
-const halaman = document.getElementById('halaman');
-const isi = document.getElementById('isi');
-const lembar = document.getElementById('detail');
-const isiDetail = document.getElementById('isi-detail');
+const INTERVAL = 30e3, DAY_MINUTES = 1440;
+const page = document.getElementById('page');
+const content = document.getElementById('content');
+const sheet = document.getElementById('detail');
+const detailContent = document.getElementById('detail-content');
 
-// ?keadaan=mati reads the sample data in contoh/. The folder only exists in development.
-const contoh = new URLSearchParams(location.search).get('keadaan')?.replace(/[^a-z]/g, '');
-const ALIAS = { mundur: 'normal', memuat: 'normal' };
-const dasar = contoh ? `contoh/${ALIAS[contoh] ?? contoh}/` : '';
+// ?state=down reads the sample data in samples/. The folder only exists in development.
+const sample = new URLSearchParams(location.search).get('state')?.replace(/[^a-z]/g, '');
+const ALIAS = { rewind: 'normal', loading: 'normal' };
+const base = sample ? `samples/${ALIAS[sample] ?? sample}/` : '';
 
-const s = { data: null, riwayat: null, posisi: null, geser: null, selisih: 0, hari: undefined, basi: false };
+const s = { data: null, history: null, position: null, drag: null, clockOffset: 0, day: undefined, stale: false };
 
-const kini = () => {
-  if (contoh && s.data) return s.data.kini + (contoh === 'basi' ? 6 * 60e3 + 5e3 : 12e3);
-  return Date.now() + s.selisih;
+const now = () => {
+  if (sample && s.data) return s.data.now + (sample === 'stale' ? 6 * 60e3 + 5e3 : 12e3);
+  return Date.now() + s.clockOffset;
 };
 
-async function ambil(berkas) {
-  const r = await fetch(dasar + berkas, { cache: 'no-cache' });
-  if (!r.ok) throw new Error(`${berkas}: ${r.status}`);
+async function read(file) {
+  const r = await fetch(base + file, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`${file}: ${r.status}`);
   // Use the server's clock, so a device with a wrong clock does not report old data.
-  const jamServer = Date.parse(r.headers.get('date') ?? '');
-  if (jamServer) s.selisih = jamServer - Date.now();
+  const serverClock = Date.parse(r.headers.get('date') ?? '');
+  if (serverClock) s.clockOffset = serverClock - Date.now();
   return r.json();
 }
 
-async function muatData() {
-  if (contoh === 'memuat') return;
+async function loadData() {
+  if (sample === 'loading') return;
   try {
-    s.data = bacaData(await ambil('data.json'));
+    s.data = readData(await read('data.json'));
   } catch (e) {
     // The last data stays on screen and turns stale by its own age.
     console.warn(e.message);
   }
-  gambar();
+  render();
 }
 
-let janjiRiwayat = null, waktuRiwayat = 0;
-function muatRiwayat() {
-  if (s.riwayat && Date.now() - waktuRiwayat < 5 * 60e3) return;
-  janjiRiwayat ??= ambil('riwayat.json').then((r) => { s.riwayat = r; waktuRiwayat = Date.now(); }, (e) => console.warn(e.message))
-    .finally(() => { janjiRiwayat = null; gambar(); });
+let historyPromise = null, historyTime = 0;
+function loadHistory() {
+  if (s.history && Date.now() - historyTime < 5 * 60e3) return;
+  historyPromise ??= read('history.json').then((r) => { s.history = r; historyTime = Date.now(); }, (e) => console.warn(e.message))
+    .finally(() => { historyPromise = null; render(); });
 }
 
-function rute() {
-  const [jenis, id] = location.hash.slice(1).split('/');
-  if (jenis === 'aktivitas') return { halaman: 'aktivitas' };
-  return { halaman: 'beranda', detail: (jenis === 'mesin' || jenis === 'aplikasi') && id ? { jenis, id: decodeURIComponent(id) } : null };
+function route() {
+  const [kind, id] = location.hash.slice(1).split('/');
+  if (kind === 'activity') return { page: 'activity' };
+  return { page: 'home', detail: (kind === 'machine' || kind === 'app') && id ? { kind, id: decodeURIComponent(id) } : null };
 }
 
-function susunTampilan() {
-  if (!s.data) return { memuat: true, kini: Date.now() + s.selisih, status: { tingkat: 'memuat', ikon: 'loader-circle', kalimat: 'Loading data', sub: 'Fetching the latest numbers' }, mundur: null };
-  const t = kini();
-  s.basi = t - s.data.kini > (s.data.stale_after_s ?? 120) * 1000;
-  if (s.basi) s.posisi = null;
-  return s.posisi === null ? tampilanSekarang(s.data, t, s.basi) : tampilanMundur(s.data, s.riwayat, s.posisi, t);
+function buildView() {
+  if (!s.data) return { loading: true, now: Date.now() + s.clockOffset, status: { level: 'loading', icon: 'loader-circle', sentence: 'Loading data', sub: 'Fetching the latest numbers' }, rewind: null };
+  const t = now();
+  s.stale = t - s.data.now > (s.data.stale_after_s ?? 120) * 1000;
+  if (s.stale) s.position = null;
+  return s.position === null ? currentView(s.data, t, s.stale) : pastView(s.data, s.history, s.position, t);
 }
 
-let tampilan;
-function gambar() {
-  const r = rute(), L = layar();
-  tampilan = susunTampilan();
-  if (r.halaman === 'aktivitas' && s.posisi !== null) { s.posisi = null; tampilan = susunTampilan(); }
-  const gaya = getComputedStyle(isi);
-  const lebar = Math.floor(isi.clientWidth - parseFloat(gaya.paddingLeft) - parseFloat(gaya.paddingRight));
-  halaman.dataset.halaman = r.halaman;
-  halaman.dataset.keadaan = tampilan.memuat ? 'memuat' : tampilan.basi ? 'basi' : tampilan.mundur ? 'mundur' : 'segar';
-  isi.setAttribute('aria-busy', String(!!tampilan.memuat));
-  tempel(isi, r.halaman === 'aktivitas' ? aktivitas(tampilan, lebar, s.hari) : beranda(tampilan, lebar, s.geser));
-  for (const a of document.querySelectorAll('#navigasi a')) {
-    if (a.dataset.untuk === r.halaman) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+let view;
+function render() {
+  const r = route(), L = layout();
+  view = buildView();
+  if (r.page === 'activity' && s.position !== null) { s.position = null; view = buildView(); }
+  const style = getComputedStyle(content);
+  const width = Math.floor(content.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+  page.dataset.page = r.page;
+  page.dataset.state = view.loading ? 'loading' : view.stale ? 'stale' : view.rewind ? 'rewind' : 'fresh';
+  content.setAttribute('aria-busy', String(!!view.loading));
+  patch(content, r.page === 'activity' ? activity(view, width, s.day) : home(view, width, s.drag));
+  for (const a of document.querySelectorAll('#navigation a')) {
+    if (a.dataset.target === r.page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  document.title = r.halaman === 'aktivitas' ? 'Activity · Homelab' : tampilan.memuat || tampilan.status.tingkat === 'normal' ? 'Homelab' : `${tampilan.status.kalimat} · Homelab`;
-  gambarDetail(r.detail, L);
+  document.title = r.page === 'activity' ? 'Activity · Homelab' : view.loading || view.status.level === 'normal' ? 'Homelab' : `${view.status.sentence} · Homelab`;
+  renderDetail(r.detail, L);
 }
 
 /* ---------- detail panel ---------- */
 
-let asal = null, dibukaDariSini = false;
-function gambarDetail(d, L) {
-  document.querySelectorAll('.terpilih').forEach((e) => e.classList.remove('terpilih'));
-  if (!d || tampilan.memuat) { if (lembar.open) tutupLembar(); return; }
-  if (d.jenis === 'aplikasi') muatRiwayat();
-  const lebar = L === 'hp' ? Math.min(innerWidth, 700) - 32 : L === 'tegak' ? Math.floor((innerWidth - 48 - 46) / 2) : 392;
-  const html = detail(d.jenis, d.id, tampilan, s.riwayat, lebar);
-  if (!html) { history.replaceState(null, '', location.pathname + location.search); if (lembar.open) tutupLembar(); return; }
-  const kunci = `${d.jenis}/${d.id}`, baru = lembar.dataset.isi !== kunci;
-  lembar.dataset.isi = kunci;
-  tempel(isiDetail, html);
-  if (!lembar.open) { lembar.classList.remove('tutup-pelan'); lembar.showModal(); }
-  if (baru) isiDetail.scrollTop = 0;
-  const sumber = isi.querySelector(`[href="#${kunci}"]`);
-  sumber?.closest('.aplikasi, .kartu:not(.daftar-mesin)')?.classList.add('terpilih');
+let origin = null, openedHere = false;
+function renderDetail(d, L) {
+  document.querySelectorAll('.selected').forEach((e) => e.classList.remove('selected'));
+  if (!d || view.loading) { if (sheet.open) closeSheet(); return; }
+  if (d.kind === 'app') loadHistory();
+  const width = L === 'phone' ? Math.min(innerWidth, 700) - 32 : L === 'portrait' ? Math.floor((innerWidth - 48 - 46) / 2) : 392;
+  const html = detail(d.kind, d.id, view, s.history, width);
+  if (!html) { history.replaceState(null, '', location.pathname + location.search); if (sheet.open) closeSheet(); return; }
+  const key = `${d.kind}/${d.id}`, isNew = sheet.dataset.content !== key;
+  sheet.dataset.content = key;
+  patch(detailContent, html);
+  if (!sheet.open) { sheet.showModal(); }
+  if (isNew) detailContent.scrollTop = 0;
+  const source = content.querySelector(`[href="#${key}"]`);
+  source?.closest('.app, .card:not(.machine-list)')?.classList.add('selected');
 }
 
-function tutupLembar() {
-  delete lembar.dataset.isi;
-  lembar.close();
+function closeSheet() {
+  delete sheet.dataset.content;
+  sheet.close();
   // The card may have been redrawn while the panel was open, so look it up again.
-  if (asal) isi.querySelector(`[href="${asal}"]`)?.focus({ preventScroll: true });
-  asal = null;
+  if (origin) content.querySelector(`[href="${origin}"]`)?.focus({ preventScroll: true });
+  origin = null;
 }
 
-function tutupDetail() {
-  if (dibukaDariSini) { dibukaDariSini = false; history.back(); } else { history.replaceState(null, '', location.pathname + location.search); gambar(); }
+function closeDetail() {
+  if (openedHere) { openedHere = false; history.back(); } else { history.replaceState(null, '', location.pathname + location.search); render(); }
 }
 
-lembar.addEventListener('cancel', (e) => { e.preventDefault(); tutupDetail(); });
-lembar.addEventListener('click', (e) => { if (e.target === lembar || e.target.closest('#tutup')) tutupDetail(); });
+sheet.addEventListener('cancel', (e) => { e.preventDefault(); closeDetail(); });
+sheet.addEventListener('click', (e) => { if (e.target === sheet || e.target.closest('#close')) closeDetail(); });
 
 // Drag the grabber down to close the sheet.
-isiDetail.addEventListener('pointerdown', (e) => {
-  if (!e.target.closest('#pegangan') || layar() === 'laptop' || layar() === 'mendatar') return;
-  const y0 = e.clientY, pegang = e.target.closest('#pegangan');
-  let jarak = 0;
-  pegang.setPointerCapture(e.pointerId);
-  const gerak = (g) => { jarak = Math.max(0, g.clientY - y0); lembar.style.translate = `0 ${jarak}px`; };
-  const lepas = () => {
-    pegang.removeEventListener('pointermove', gerak);
-    lembar.style.translate = '';
-    if (jarak > 90) tutupDetail();
+detailContent.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('#grabber') || layout() === 'laptop' || layout() === 'landscape') return;
+  const y0 = e.clientY, grip = e.target.closest('#grabber');
+  let distance = 0;
+  grip.setPointerCapture(e.pointerId);
+  const move = (g) => { distance = Math.max(0, g.clientY - y0); sheet.style.translate = `0 ${distance}px`; };
+  const release = () => {
+    grip.removeEventListener('pointermove', move);
+    sheet.style.translate = '';
+    if (distance > 90) closeDetail();
   };
-  pegang.addEventListener('pointermove', gerak);
-  pegang.addEventListener('pointerup', lepas, { once: true });
-  pegang.addEventListener('pointercancel', lepas, { once: true });
+  grip.addEventListener('pointermove', move);
+  grip.addEventListener('pointerup', release, { once: true });
+  grip.addEventListener('pointercancel', release, { once: true });
 });
 
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]');
   if (a) {
     e.preventDefault();
-    const h = a.getAttribute('href'), ada = !!rute().detail, keDetail = /^#(mesin|aplikasi)\//.test(h);
-    if (keDetail && !ada) { asal = h; dibukaDariSini = true; }
-    if (keDetail && ada) history.replaceState(null, '', h); else history.pushState(null, '', h === '#' ? location.pathname + location.search : h);
-    gambar();
-    if (!keDetail) scrollTo(0, 0);
+    const h = a.getAttribute('href'), present = !!route().detail, toDetail = /^#(machine|app)\//.test(h);
+    if (toDetail && !present) { origin = h; openedHere = true; }
+    if (toDetail && present) history.replaceState(null, '', h); else history.pushState(null, '', h === '#' ? location.pathname + location.search : h);
+    render();
+    if (!toDetail) scrollTo(0, 0);
     return;
   }
-  const hari = e.target.closest('[data-hari]');
-  if (hari) { s.hari = hari.getAttribute('aria-expanded') === 'true' ? null : Number(hari.dataset.hari); gambar(); }
-  if (e.target.closest('#kembali')) { pindah(null); document.getElementById('gagang')?.focus({ preventScroll: true }); }
+  const day = e.target.closest('[data-day]');
+  if (day) { s.day = day.getAttribute('aria-expanded') === 'true' ? null : Number(day.dataset.day); render(); }
+  if (e.target.closest('#back')) { moveTo(null); document.getElementById('handle')?.focus({ preventScroll: true }); }
 });
-addEventListener('popstate', () => { dibukaDariSini = false; gambar(); });
+addEventListener('popstate', () => { openedHere = false; render(); });
 
 /* ---------- handle on the 24 hour line ---------- */
 
-function pindah(t) {
+function moveTo(t) {
   if (t !== null) {
-    muatRiwayat();
-    const akhir = kini();
+    loadHistory();
+    const end = now();
     t = Math.round(t / 60e3) * 60e3;
-    t = t >= akhir - 60e3 ? null : Math.max(t, akhir - SEHARI * 60e3);
+    t = t >= end - 60e3 ? null : Math.max(t, end - DAY_MINUTES * 60e3);
   }
-  s.posisi = t;
-  gambar();
+  s.position = t;
+  render();
 }
 
-function waktuDi(clientX) {
-  const garis = document.getElementById('garis').getBoundingClientRect();
-  return kini() - SEHARI * 60e3 * (1 - (clientX - garis.left - 1) / (garis.width - 12));
+function timeAt(clientX) {
+  const line = document.getElementById('line').getBoundingClientRect();
+  return now() - DAY_MINUTES * 60e3 * (1 - (clientX - line.left - 1) / (line.width - 12));
 }
 
-let tunggu = 0;
-isi.addEventListener('pointerdown', (e) => {
-  const g = e.target.closest('#gagang');
+let pending = 0;
+content.addEventListener('pointerdown', (e) => {
+  const g = e.target.closest('#handle');
   if (!g || e.button) return;
   e.preventDefault();
   g.focus({ preventScroll: true });
   g.setPointerCapture(e.pointerId);
-  const pusat = g.getBoundingClientRect(), dx = e.clientX - (pusat.left + pusat.width / 2);
-  const garis = document.getElementById('garis');
-  s.geser = { w: garis.clientWidth, h: garis.clientHeight, label: !!garis.querySelector('text'), masalah: s.posisi === null ? tampilan.masalah : [] };
+  const center = g.getBoundingClientRect(), dx = e.clientX - (center.left + center.width / 2);
+  const line = document.getElementById('line');
+  s.drag = { w: line.clientWidth, h: line.clientHeight, label: !!line.querySelector('text'), problems: s.position === null ? view.problems : [] };
   let x = e.clientX;
-  const gerak = (p) => { x = p.clientX; tunggu ||= requestAnimationFrame(() => { tunggu = 0; if (s.geser) pindah(waktuDi(x - dx)); }); };
-  const lepas = () => {
-    removeEventListener('pointermove', gerak); removeEventListener('pointerup', lepas); removeEventListener('pointercancel', lepas);
-    s.geser = null;
-    gambar();
+  const move = (p) => { x = p.clientX; pending ||= requestAnimationFrame(() => { pending = 0; if (s.drag) moveTo(timeAt(x - dx)); }); };
+  const release = () => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', release); removeEventListener('pointercancel', release);
+    s.drag = null;
+    render();
   };
-  addEventListener('pointermove', gerak); addEventListener('pointerup', lepas); addEventListener('pointercancel', lepas);
+  addEventListener('pointermove', move); addEventListener('pointerup', release); addEventListener('pointercancel', release);
 });
-isi.addEventListener('click', (e) => {
-  if (!e.target.closest('#garis') || e.target.closest('#gagang, a') || tampilan.memuat || tampilan.basi) return;
-  pindah(waktuDi(e.clientX));
+content.addEventListener('click', (e) => {
+  if (!e.target.closest('#line') || e.target.closest('#handle, a') || view.loading || view.stale) return;
+  moveTo(timeAt(e.clientX));
 });
-isi.addEventListener('keydown', (e) => {
-  if (!e.target.closest('#gagang')) return;
-  const langkah = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageDown: -60, PageUp: 60 }[e.key];
-  if (langkah) pindah((s.posisi ?? kini()) + langkah * 60e3);
-  else if (e.key === 'Home') pindah(kini() - SEHARI * 60e3);
-  else if (e.key === 'End' || (e.key === 'Escape' && s.posisi !== null)) pindah(null);
+content.addEventListener('keydown', (e) => {
+  if (!e.target.closest('#handle')) return;
+  const step = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageDown: -60, PageUp: 60 }[e.key];
+  if (step) moveTo((s.position ?? now()) + step * 60e3);
+  else if (e.key === 'Home') moveTo(now() - DAY_MINUTES * 60e3);
+  else if (e.key === 'End' || (e.key === 'Escape' && s.position !== null)) moveTo(null);
   else return;
   e.preventDefault();
 });
@@ -205,18 +205,18 @@ isi.addEventListener('keydown', (e) => {
 /* ---------- start ---------- */
 
 // Keeps the page from shifting when the panel hides a scrollbar that takes up space.
-document.documentElement.classList.toggle('bilah-gulir', innerWidth > document.documentElement.clientWidth);
-if (contoh === 'mundur') { s.posisi = Date.parse('2026-12-28T12:18:00+07:00'); muatRiwayat(); }
-gambar();
-muatData();
-setInterval(() => { if (!document.hidden) muatData(); }, JEDA);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) muatData(); });
+document.documentElement.classList.toggle('classic-scrollbar', innerWidth > document.documentElement.clientWidth);
+if (sample === 'rewind') { s.position = Date.parse('2026-12-28T12:18:00+07:00'); loadHistory(); }
+render();
+loadData();
+setInterval(() => { if (!document.hidden) loadData(); }, INTERVAL);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadData(); });
 // Only the age text changes every second; everything else waits for new data.
 setInterval(() => {
-  if (!s.data || document.hidden || contoh) return;
-  const umur = kini() - s.data.kini, basi = umur > (s.data.stale_after_s ?? 120) * 1000;
-  if (basi !== s.basi) gambar();
-  else if (!basi && s.posisi === null && rute().halaman === 'beranda') document.getElementById('diperbarui').textContent = `Updated ${lama(umur)} ago`;
+  if (!s.data || document.hidden || sample) return;
+  const age = now() - s.data.now, stale = age > (s.data.stale_after_s ?? 120) * 1000;
+  if (stale !== s.stale) render();
+  else if (!stale && s.position === null && route().page === 'home') document.getElementById('updated').textContent = `Updated ${duration(age)} ago`;
 }, 1000);
-let ubah = 0;
-addEventListener('resize', () => { cancelAnimationFrame(ubah); ubah = requestAnimationFrame(gambar); });
+let resizeFrame = 0;
+addEventListener('resize', () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(render); });

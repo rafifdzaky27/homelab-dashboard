@@ -7,7 +7,7 @@ It opens on a phone, a tablet or a laptop, says "all normal" or what is wrong, a
 ![Dashboard on a laptop with everything running normally](docs/screenshots/laptop-normal.webp)
 
 > [!NOTE]
-> Every number in these screenshots is made up. They come from the sample data in `web/contoh/`.
+> Every number in these screenshots is made up. They come from the sample data in `web/samples/`.
 
 ## What it does
 
@@ -47,7 +47,7 @@ It opens on a phone, a tablet or a laptop, says "all normal" or what is wrong, a
 flowchart LR
   T[Tailscale sender] --> P
   P[Prometheus and its alert rules] -->|every 30 s| C[Collector]
-  C --> J[data.json and riwayat.json]
+  C --> J[data.json and history.json]
   J -->|static files| B[Browser]
 ```
 
@@ -69,19 +69,19 @@ cd homelab-dashboard
 npm start
 ```
 
-Open <http://localhost:4173/?keadaan=normal>. Change the last word to see another state:
+Open <http://localhost:4173/?state=normal>. Change the last word to see another state:
 
 | Address | State |
 |---|---|
-| `?keadaan=normal` | Everything runs |
-| `?keadaan=cek` | A disk is filling up |
-| `?keadaan=mati` | A machine is down |
-| `?keadaan=putus` | The internet is down |
-| `?keadaan=basi` | Data stopped arriving |
-| `?keadaan=mundur` | The page at an earlier moment |
-| `?keadaan=memuat` | Loading |
-| `?keadaan=banyak` | Several problems at once |
-| `?keadaan=sebagian` | Missing values and long names |
+| `?state=normal` | Everything runs |
+| `?state=warning` | A disk is filling up |
+| `?state=down` | A machine is down |
+| `?state=disconnected` | The internet is down |
+| `?state=stale` | Data stopped arriving |
+| `?state=rewind` | The page at an earlier moment |
+| `?state=loading` | Loading |
+| `?state=many` | Several problems at once |
+| `?state=partial` | Missing values and long names |
 
 ## Use your own data
 
@@ -93,9 +93,9 @@ python3 collector/collector.py --config my-config.toml --out web --once
 npm start
 ```
 
-Open <http://localhost:4173/>. Without `--once` it writes `data.json` every 30 seconds and `riwayat.json` every five minutes. When Prometheus or its rules stop, it writes nothing, so the page shows old data as old.
+Open <http://localhost:4173/>. Without `--once` it writes `data.json` every 30 seconds and `history.json` every five minutes. When Prometheus or its rules stop, it writes nothing, so the page shows old data as old.
 
-To install it, copy the example files to `pribadi/` as `collector.toml` and `links.caddy`, fill them in and run:
+To install it, copy the example files to `private/` as `collector.toml` and `links.caddy`, fill them in and run:
 
 ```bash
 deploy/deploy.sh user@monitoring-machine
@@ -120,8 +120,8 @@ The tests drive the page in Chromium. They check every state at 15 widths from 3
 
 | Path | Contents |
 |---|---|
-| `web/` | The page. Everything except `web/contoh/` goes on the server |
-| `web/contoh/` | Sample data, one folder per state |
+| `web/` | The page. Everything except `web/samples/` goes on the server |
+| `web/samples/` | Sample data, one folder per state |
 | `collector/` | The collector, its example config and the Tailscale sender |
 | `deploy/` | Install script, systemd units and web server config |
 | `tests/` | Browser and collector tests |
@@ -132,7 +132,7 @@ The tests drive the page in Chromium. They check every state at 15 widths from 3
 | `tools/shrink-assets.py` | Shrinks the font and the fog |
 | `tools/screenshots.mjs` | Takes the screenshots above |
 
-To use pictures of your own devices, put them in `pribadi/perangkat/` under the same names as in `web/aset/perangkat/`. Git ignores that folder and the local server prefers it.
+To use pictures of your own devices, put them in `private/devices/` under the same names as in `web/assets/devices/`. Git ignores that folder and the local server prefers it.
 
 ## License
 

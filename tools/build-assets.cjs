@@ -1,6 +1,6 @@
-// Builds web/aset from desain/aset: crops and compresses the photos, renders the
+// Builds web/assets from desain/aset: crops and compresses the photos, renders the
 // fog shader to static textures, and packs the Lucide icons into one sprite. The sources
-// and the device photos are not in the repository; the photos go to pribadi/.
+// and the device photos are not in the repository; the photos go to private/.
 //
 // Usage: PLAYWRIGHT=/path/to/node_modules/playwright LUCIDE=/path/to/svgs \
 //        node tools/build-assets.cjs, then tools/shrink-assets.py for the font and the fog
@@ -10,7 +10,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 
 const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'desain');
-const OUT = path.join(ROOT, 'web/aset');
+const OUT = path.join(ROOT, 'web/assets');
 const dataUrl = (f) => `data:image/${f.endsWith('jpg') ? 'jpeg' : 'png'};base64,${fs.readFileSync(path.join(SRC, f)).toString('base64')}`;
 const save = (f, url) => {
   const p = path.join(OUT, f);
@@ -20,7 +20,7 @@ const save = (f, url) => {
 };
 
 // Visible part of the photo per layout, from the image transforms in the design file.
-const CROPS = { lebar: [0.42, 0.56], tegak: [0.52, 0.46], hp: [0.58, 0.36] };
+const CROPS = { wide: [0.42, 0.56], portrait: [0.52, 0.46], phone: [0.58, 0.36] };
 const DEVICES = {
   'server-m920s-miring': 'server', 'laptop-vivobook-silver': 'laptop', 'ipad-pro-m2': 'ipad',
   'iphone17-black': 'iphone', 'mybook-depan': 'mybook',
@@ -30,9 +30,9 @@ const LOGOS = {
   'adguard-home': 'adguard', 'pi-hole': 'pihole', 'logo-proxmox': 'proxmox', grafana: 'grafana', 'logo-tailscale': 'tailscale', cloudflare: 'cloudflare',
 };
 const FOG = {
-  'kabut-tipis': [0.25, [0x9f, 0xb6, 0xbd]],
-  'kabut-tebal': [0.8, [0x6e, 0x85, 0x8d]],
-  'kabut-memuat': [0.95, [0x6e, 0x85, 0x8d]],
+  'fog-thin': [0.25, [0x9f, 0xb6, 0xbd]],
+  'fog-thick': [0.8, [0x6e, 0x85, 0x8d]],
+  'fog-loading': [0.95, [0x6e, 0x85, 0x8d]],
 };
 
 (async () => {
@@ -88,16 +88,16 @@ const FOG = {
 
   const photo = dataUrl('aset/bromo-kabut.jpg');
   for (const [name, c] of Object.entries(CROPS)) {
-    save(`latar/${name}.webp`, await page.evaluate(([s, r]) => crop(s, r, false), [photo, c]));
-    save(`latar/${name}-mundur.webp`, await page.evaluate(([s, r]) => crop(s, r, true), [photo, c]));
+    save(`background/${name}.webp`, await page.evaluate(([s, r]) => crop(s, r, false), [photo, c]));
+    save(`background/${name}-rewind.webp`, await page.evaluate(([s, r]) => crop(s, r, true), [photo, c]));
   }
   const glsl = fs.readFileSync(path.join(SRC, 'shaders/kabut.glsl'), 'utf8');
   for (const [name, [d, color]] of Object.entries(FOG)) {
-    save(`latar/${name}.webp`, await page.evaluate(([g, k, col]) => fog(g, k, col, 1440, 3200, 3), [glsl, d, color]));
+    save(`background/${name}.webp`, await page.evaluate(([g, k, col]) => fog(g, k, col, 1440, 3200, 3), [glsl, d, color]));
   }
-  for (const [from, to] of Object.entries(DEVICES)) save(`../../pribadi/perangkat/${to}.webp`, await page.evaluate((s) => resize(s, 640, 620, 0.86), dataUrl(`aset/${from}.png`)));
-  for (const [from, to] of Object.entries(LOGOS)) save(`ikon/${to}.webp`, await page.evaluate((s) => resize(s, 132, 132, 0.9), dataUrl(`aset/${from}.png`)));
-  save('perangkat/infrastruktur.webp', await page.evaluate((s) => resize(s, 640, 620, 0.86), dataUrl('aset/infrastruktur.png')));
+  for (const [from, to] of Object.entries(DEVICES)) save(`../../private/devices/${to}.webp`, await page.evaluate((s) => resize(s, 640, 620, 0.86), dataUrl(`aset/${from}.png`)));
+  for (const [from, to] of Object.entries(LOGOS)) save(`icons/${to}.webp`, await page.evaluate((s) => resize(s, 132, 132, 0.9), dataUrl(`aset/${from}.png`)));
+  save('devices/infrastructure.webp', await page.evaluate((s) => resize(s, 640, 620, 0.86), dataUrl('aset/infrastruktur.png')));
   await browser.close();
 
   const dir = process.env.LUCIDE;
@@ -106,6 +106,6 @@ const FOG = {
       const shapes = fs.readFileSync(path.join(dir, f), 'utf8').match(/<(path|rect|circle|line|polyline|ellipse)\b[^>]*\/>/g).join('');
       return `<symbol id="${f.slice(0, -4)}" viewBox="0 0 24 24">${shapes}</symbol>`;
     });
-    fs.writeFileSync(path.join(OUT, 'ikon/lucide.svg'), `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols.join('\n')}\n</svg>\n`);
+    fs.writeFileSync(path.join(OUT, 'icons/lucide.svg'), `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols.join('\n')}\n</svg>\n`);
   }
 })();

@@ -1,0 +1,57 @@
+/* Values from the design's variables, one block per layout. */
+@font-face { font-family: Inter; src: url(../assets/font/Inter.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
+
+:root {
+  --font-main: Inter, system-ui, sans-serif;
+  --background-dark: #071A20;
+  --layer-top: #071A208C;
+  --layer-bottom: #071A20BF;
+  --photo-shade-top: #071A2066;
+  --photo-shade-bottom: #071A2026;
+  --glass-fill: #FFFFFF17;
+  --glass-edge: #FFFFFF38;
+  --glass-button-fill: #FFFFFF24;
+  --hairline: #FFFFFF1F;
+  --bar-base: #FFFFFF2E;
+  --skeleton: #FFFFFF24;
+  --text-primary: #FFFFFF;
+  --text-secondary: #FFFFFFC7;
+  --text-dark: #071A20;
+  --status-normal: #6EE7A0;
+  --status-warning: #FFC861;
+  --status-down: #FF7A70;
+  --status-offline: #B8C4C8;
+  --warning-fill: #4A3A17D9;
+  --down-fill: #4A2322D9;
+  --sheet-fill: #11282FEB;
+  --backdrop-dim: #071A20A6;
+  --glass-blur: 24px;
+  --number-opacity: 1;
+
+  --title-size: 44px;
+  --status-size: 28px;
+  --name-size: 22px;
+  --number-size: 17px;
+  --label-size: 14px;
+  --card-radius: 28px;
+  --button-radius: 20px;
+  --card-padding: 24px;
+  --side-padding: 40px;
+  --card-gap: 20px;
+  --inner-gap: 14px;
+}
+@media (max-width: 1319.98px) {
+  :root {
+    --title-size: 40px; --status-size: 24px; --name-size: 19px;
+    --card-radius: 24px; --button-radius: 18px; --card-padding: 18px; --side-padding: 24px; --card-gap: 16px; --inner-gap: 12px;
+  }
+}
+@media (max-width: 1023.98px) {
+  :root { --title-size: 44px; --status-size: 26px; --name-size: 22px; --card-padding: 24px; --inner-gap: 14px; }
+}
+@media (max-width: 699.98px) {
+  :root {
+    --title-size: 20px; --status-size: 34px; --name-size: 18px; --label-size: 13px;
+    --card-radius: 22px; --button-radius: 16px; --card-padding: 16px; --side-padding: 16px; --card-gap: 12px; --inner-gap: 10px;
+  }
+}

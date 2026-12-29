@@ -4,8 +4,8 @@
 # Usage: deploy/deploy.sh user@monitoring            collector, page and web server
 #        deploy/deploy.sh --sender user@tailnet-host  Tailscale sender
 #
-# Reads pribadi/ (not in the repository): collector.toml, links.caddy, sender.json and, optionally,
-# pictures in perangkat/. Extra ssh options go in SSH_OPTS. The previous version is kept in
+# Reads private/ (not in the repository): collector.toml, links.caddy, sender.json and, optionally,
+# pictures in devices/. Extra ssh options go in SSH_OPTS. The previous version is kept in
 # /var/backups/homelab-dashboard-<time>.tar.gz on the target.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,18 +17,18 @@ mkdir -p "$stage/opt" "$stage/etc" "$stage/units"
 
 if [ -n "$sender" ]; then
   cp collector/tailscale_sender.py "$stage/opt/"
-  cp pribadi/sender.json "$stage/etc/"
+  cp private/sender.json "$stage/etc/"
   cp deploy/tailscale-sender.{service,timer} "$stage/units/"
 else
   mkdir "$stage/opt/collector"
   cp collector/collector.py "$stage/opt/collector/"
   cp deploy/{compose.yaml,Caddyfile} "$stage/opt/"
   cp -r web "$stage/opt/web"
-  rm -rf "$stage"/opt/web/{contoh,data.json,riwayat.json}
-  [ -d pribadi/perangkat ] && cp pribadi/perangkat/* "$stage/opt/web/aset/perangkat/"
+  rm -rf "$stage"/opt/web/{samples,data.json,history.json}
+  [ -d private/devices ] && cp private/devices/* "$stage/opt/web/assets/devices/"
   version=v-$(cd "$stage/opt/web" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-10)
-  sed -i -E "s#(href|src)=\"(js/|css/|aset/font/)#\1=\"$version/\2#" "$stage/opt/web/index.html"
-  cp pribadi/{collector.toml,links.caddy} "$stage/etc/"
+  sed -i -E "s#(href|src)=\"(js/|css/|assets/font/)#\1=\"$version/\2#" "$stage/opt/web/index.html"
+  cp private/{collector.toml,links.caddy} "$stage/etc/"
   cp deploy/homelab-dashboard.service "$stage/units/"
 fi
 chmod -R u=rwX,go=rX "$stage"

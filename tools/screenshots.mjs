@@ -10,25 +10,25 @@ const LAPTOP = [1440, 900], TABLET = [1194, 834], PORTRAIT = [834, 1194], PHONE 
 // name: [viewport, sample state, address, whole page]
 const SHOTS = {
   'laptop-normal': [LAPTOP, 'normal', '', true],
-  'laptop-warning': [LAPTOP, 'cek', ''],
-  'laptop-internet-down': [LAPTOP, 'putus', ''],
-  'laptop-rewind': [LAPTOP, 'mundur', ''],
-  'laptop-stale': [LAPTOP, 'basi', ''],
-  'laptop-detail': [LAPTOP, 'normal', '#aplikasi/jellyfin'],
-  'laptop-activity': [LAPTOP, 'normal', '#aktivitas'],
+  'laptop-warning': [LAPTOP, 'warning', ''],
+  'laptop-internet-down': [LAPTOP, 'disconnected', ''],
+  'laptop-rewind': [LAPTOP, 'rewind', ''],
+  'laptop-stale': [LAPTOP, 'stale', ''],
+  'laptop-detail': [LAPTOP, 'normal', '#app/jellyfin'],
+  'laptop-activity': [LAPTOP, 'normal', '#activity'],
   'tablet-landscape': [TABLET, 'normal', ''],
   'tablet-portrait': [PORTRAIT, 'normal', ''],
   'phone-normal': [PHONE, 'normal', ''],
-  'phone-machine-down': [PHONE, 'mati', ''],
-  'phone-detail': [PHONE, 'normal', '#mesin/nuvio'],
-  'phone-activity': [PHONE, 'normal', '#aktivitas'],
+  'phone-machine-down': [PHONE, 'down', ''],
+  'phone-detail': [PHONE, 'normal', '#machine/nuvio'],
+  'phone-activity': [PHONE, 'normal', '#activity'],
 };
 
 fs.mkdirSync(OUT, { recursive: true });
 const server = await serve(0, true), browser = await chromium.launch();
 await Promise.all(Object.entries(SHOTS).map(async ([name, [[width, height], state, hash, fullPage]]) => {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: width > 1000 ? 1.5 : 2, reducedMotion: 'reduce' });
-  await page.goto(`http://127.0.0.1:${server.address().port}/?keadaan=${state}${hash}`, { waitUntil: 'networkidle' });
+  await page.goto(`http://127.0.0.1:${server.address().port}/?state=${state}${hash}`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
   const png = await page.screenshot({ fullPage: !!fullPage });

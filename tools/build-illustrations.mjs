@@ -1,10 +1,10 @@
-// Draws the neutral device pictures in web/aset/perangkat/ (no brands, no product photos).
+// Draws the neutral device pictures in web/assets/devices/ (no brands, no product photos).
 // Usage: node tools/build-illustrations.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
-const OUT = path.join(import.meta.dirname, '../web/aset/perangkat');
+const OUT = path.join(import.meta.dirname, '../web/assets/devices');
 
 // A calm mountain scene, reused on every screen.
 const scene = (x, y, w, h, id) => `

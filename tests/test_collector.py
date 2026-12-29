@@ -186,7 +186,7 @@ class MissingData(Base):
     def test_missing_numbers_are_left_out(self):
         self.prom.silent = {"dns-02"}
         pihole = self.one(self.data()["devices"], "pihole")
-        self.assertEqual(pihole, {"id": "pihole", "group": "infra", "name": "Pi-hole", "status": "ok", "grafana_url": "/buka/grafana"})
+        self.assertEqual(pihole, {"id": "pihole", "group": "infra", "name": "Pi-hole", "status": "ok", "grafana_url": "/open/grafana"})
 
     def test_a_machine_without_an_alarm_is_unknown_when_it_is_missing(self):
         self.prom.silent = {"dns-02"}

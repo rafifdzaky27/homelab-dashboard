@@ -16,7 +16,7 @@
 	import links.caddy
 
 	# Only the two finished files: the collector's temporary files begin with a dot.
-	@data path /data.json /riwayat.json
+	@data path /data.json /history.json
 	handle @data {
 		root * /srv/data
 		header Cache-Control no-cache
@@ -25,7 +25,7 @@
 
 	# deploy.sh puts the version of the page in the address of its scripts, styles and font,
 	# so a browser keeps them forever and still gets every update at once.
-	@versioned path_regexp ^/v-[0-9a-f]+/(js|css|aset)/
+	@versioned path_regexp ^/v-[0-9a-f]+/(js|css|assets)/
 	handle @versioned {
 		root * /srv/web
 		uri path_regexp ^/v-[0-9a-f]+ ""
@@ -35,8 +35,8 @@
 
 	handle {
 		root * /srv/web
-		@pictures path /aset/*
-		@rest not path /aset/*
+		@pictures path /assets/*
+		@rest not path /assets/*
 		header @rest Cache-Control no-cache
 		header @pictures Cache-Control "public, max-age=604800, stale-while-revalidate=2592000"
 		file_server

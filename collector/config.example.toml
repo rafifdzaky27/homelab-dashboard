@@ -4,7 +4,7 @@
 prometheus = "http://127.0.0.1:9090"
 stale_after_s = 120            # age at which the page calls the data old
 utc_offset_hours = 7
-grafana_url = "/buka/grafana"  # a redirect, so no address ends up in the public file
+grafana_url = "/open/grafana"  # a redirect, so no address ends up in the public file
 
 [server]                       # the Proxmox host
 id = "server"
@@ -30,7 +30,7 @@ subtitle = "Vivobook Pro 15 · CachyOS"
 os = "CachyOS"
 
 [[machines]]
-id = "nuvio"                   # also selects the icon, see web/js/komponen.js
+id = "nuvio"                   # also selects the icon, see web/js/components.js
 group = "vm"                   # vm: its own card. infra: part of the infrastructure card
 name = "Nuvio"
 host = "app-01"                # the "host" label in Prometheus
@@ -58,7 +58,7 @@ scope = "public"               # public or home
 probe = "Jellyfin"             # the "name" label of its check
 home_probe = "Jellyfin LAN"    # optional second check from inside the network
 host = "jellyfin"              # id of the machine it runs on
-url = "/buka/jellyfin"
+url = "/open/jellyfin"
 
 [[apps]]
 id = "pihole"
@@ -66,9 +66,9 @@ name = "Pi-hole"
 scope = "home"
 probe = "Pi-hole"
 host = "pihole"
-url = "/buka/pihole"
+url = "/open/pihole"
 
 [[apps]]                       # without a probe it is only a link
 id = "grafana"
 name = "Grafana"
-url = "/buka/grafana"
+url = "/open/grafana"

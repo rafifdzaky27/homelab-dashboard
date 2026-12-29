@@ -11,30 +11,30 @@
   <meta name="apple-mobile-web-app-title" content="Homelab">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="robots" content="noindex">
-  <link rel="icon" href="aset/ikon/homelab.svg" type="image/svg+xml">
-  <link rel="preload" href="aset/font/Inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="assets/icons/homelab.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/font/Inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="js/app.js">
   <link rel="modulepreload" href="js/dom.js">
   <link rel="modulepreload" href="js/format.js">
-  <link rel="modulepreload" href="js/grafik.js">
-  <link rel="modulepreload" href="js/komponen.js">
-  <link rel="modulepreload" href="js/tampilan.js">
-  <link rel="modulepreload" href="js/beranda.js">
-  <link rel="modulepreload" href="js/aktivitas.js">
+  <link rel="modulepreload" href="js/charts.js">
+  <link rel="modulepreload" href="js/components.js">
+  <link rel="modulepreload" href="js/view.js">
+  <link rel="modulepreload" href="js/home.js">
+  <link rel="modulepreload" href="js/activity.js">
   <link rel="modulepreload" href="js/detail.js">
-  <link rel="stylesheet" href="css/token.css">
-  <link rel="stylesheet" href="css/gaya.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div id="halaman" class="halaman" data-keadaan="memuat" data-halaman="beranda">
-    <div class="latar" aria-hidden="true"></div>
-    <nav id="navigasi" class="navigasi" aria-label="Pages">
-      <a href="#" data-untuk="beranda"><svg class="ikon" width="20" height="20" aria-hidden="true"><use href="aset/ikon/lucide.svg#house"/></svg>Home</a>
-      <a href="#aktivitas" data-untuk="aktivitas"><svg class="ikon" width="20" height="20" aria-hidden="true"><use href="aset/ikon/lucide.svg#activity"/></svg>Activity</a>
+  <div id="page" class="page" data-state="loading" data-page="home">
+    <div class="background" aria-hidden="true"></div>
+    <nav id="navigation" class="navigation" aria-label="Pages">
+      <a href="#" data-target="home"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="assets/icons/lucide.svg#house"/></svg>Home</a>
+      <a href="#activity" data-target="activity"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="assets/icons/lucide.svg#activity"/></svg>Activity</a>
     </nav>
-    <main id="isi"></main>
+    <main id="content"></main>
   </div>
-  <dialog id="detail" aria-labelledby="judul-detail"><div id="isi-detail" tabindex="-1" autofocus></div></dialog>
+  <dialog id="detail" aria-labelledby="detail-title"><div id="detail-content" tabindex="-1" autofocus></div></dialog>
   <noscript>This page needs JavaScript.</noscript>
   <script type="module" src="js/app.js"></script>
 </body>

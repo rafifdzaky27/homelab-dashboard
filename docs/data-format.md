@@ -1,6 +1,6 @@
 # Data format
 
-The page reads two static files, written by `collector/collector.py`. `web/contoh/` has complete examples.
+The page reads two static files, written by `collector/collector.py`. `web/samples/` has complete examples.
 
 Times are ISO 8601 with an offset. Percentages are 0 to 100. Leave out a field when its value is unknown: the page then shows it as missing. Addresses, tokens and e-mail addresses do not belong in these files, because every visitor can read them.
 
@@ -26,7 +26,7 @@ Read every 30 seconds.
 
 A device has `id`, `group`, `name` and `status`. `group` is `physical`, `vm` or `infra`. `status` is `ok`, `warning`, `down`, `online` or `offline`; an offline device is not a problem, and a device without `status` is shown as unknown. Optional fields: `subtitle`, `cpu`, `ram`, `disk`, `disk_label`, `temp`, `uptime_s`, `cores`, `ram_bytes` and `disk_bytes` (the sizes that the percentages refer to), `containers`, `container_ram`, `size`, `last_seen`, `grafana_url`, and `history` with `step_s`, `cpu` and `ram`.
 
-## riwayat.json
+## history.json
 
 The last 24 hours in steps of five minutes, written every five minutes. Read only when someone moves the handle or opens an app.
 

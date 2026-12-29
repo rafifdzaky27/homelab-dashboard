@@ -16,4 +16,4 @@
 
 # Written by the collector on the server, never part of the repository.
 /web/data.json
-/web/riwayat.json
+/web/history.json
