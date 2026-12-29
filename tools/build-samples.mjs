@@ -29,11 +29,11 @@ const series = (value, swing, seed) => {
   return v;
 };
 
-// id, name, cpu, ram, disk, uptime hours, containers, cpu swing, ram swing, seed, values at 12.18 yesterday
+// id, name, cpu, ram, disk, uptime hours, containers, cpu swing, ram swing, seed, values at 12:18 yesterday
 const VM = [
   ['nuvio', 'Nuvio', 8, 59, 48, 20, 13, 6.4, 2, 11, 11, 57],
-  ['jellyfin', 'Jellyfin keluarga', 14, 18, 48, 38, null, 11.2, 3, 12, 3, 17],
-  ['arr', 'Radarr dan Sonarr', 14, 58, 61, 38, 3, 11.2, 4, 13, 22, 56],
+  ['jellyfin', 'Family Jellyfin', 14, 18, 48, 38, null, 11.2, 3, 12, 3, 17],
+  ['arr', 'Radarr and Sonarr', 14, 58, 61, 38, 3, 11.2, 4, 13, 22, 56],
   ['pitwall', 'Pit Wall', 2, 53, 41, 38, 5, 1.6, 2, 14, 2, 52],
   ['gym', 'OpenGym', 1, 55, 27, 38, 3, 1, 2, 15, 1, 54],
   ['paper', 'Warta Fajar', 6, 40, 21, 20.4, null, 4.8, 3, 16, 4, 39],
@@ -63,7 +63,7 @@ const devices = [
   { id: 'laptop', group: 'physical', name: 'Laptop', subtitle: 'Vivobook Pro 15 · CachyOS', status: 'online' },
   { id: 'ipad', group: 'physical', name: 'iPad', subtitle: 'iPad Pro M2', status: 'offline', last_seen: iso(NOW - 185 * MIN) },
   { id: 'iphone', group: 'physical', name: 'iPhone', subtitle: 'iPhone 17', status: 'offline', last_seen: iso(NOW - 125 * MIN) },
-  { id: 'mybook', group: 'physical', name: 'My Book', subtitle: 'Harddisk film · 3,6 TB', size: '3,6 TB', status: 'ok', disk: 78 },
+  { id: 'mybook', group: 'physical', name: 'My Book', subtitle: 'Film drive · 3.6 TB', size: '3.6 TB', status: 'ok', disk: 78 },
   ...VM.map(([id, name, cpu, ram, disk, up, containers, cs, rs, seed]) => ({
     id, group: 'vm', name, status: 'ok', cpu, ram, disk, uptime_s: up * 3600, ...(containers ? { containers } : {}), grafana_url: '#contoh-grafana',
     history: { step_s: 60, cpu: series(cpu, cs, seed), ram: series(ram, rs, seed + 20) },
@@ -81,7 +81,7 @@ for (const d of devices.filter((x) => x.disk != null)) {
 }
 const nuvio = devices.find((d) => d.id === 'nuvio');
 nuvio.history = { step_s: 60, cpu: fit(noise(90, 11), 3, 31, 8), ram: fit(stretch(noise(12, 9), 90), 57, 62, 59) };
-nuvio.container_ram = [['aplikasi', 21], ['database', 14], ['cache', 8], ['proxy', 5], ['worker', 4]].map(([name, pct]) => ({ name, pct }));
+nuvio.container_ram = [['app', 21], ['database', 14], ['cache', 8], ['proxy', 5], ['worker', 4]].map(([name, pct]) => ({ name, pct }));
 
 const APPS = [
   ['portfolio', 'Portfolio', 'public', 119, null], ['pitwall', 'Pit Wall', 'public', 107, 'pitwall'], ['opengym', 'OpenGym', 'public', 107, 'gym'],
@@ -101,9 +101,9 @@ const apps = [
 ];
 
 const activity = [
-  { id: 'e1', kind: 'silent', level: 'down', target: 'pihole', text: 'Pi-hole tidak mengirim data', start: iso(at('28T12:18')), end: iso(at('28T12:19')) },
-  { id: 'e2', kind: 'reboot', level: 'warning', target: 'paper', text: 'Warta Fajar menyala ulang', start: iso(at('28T12:45')), end: iso(at('28T12:50')) },
-  { id: 'e3', kind: 'silent', level: 'down', target: 'claude', text: 'Claude tidak mengirim data', start: iso(at('28T12:54')), end: iso(at('28T12:55')) },
+  { id: 'e1', kind: 'silent', level: 'down', target: 'pihole', text: 'Pi-hole sent no data', start: iso(at('28T12:18')), end: iso(at('28T12:19')) },
+  { id: 'e2', kind: 'reboot', level: 'warning', target: 'paper', text: 'Warta Fajar restarted', start: iso(at('28T12:45')), end: iso(at('28T12:50')) },
+  { id: 'e3', kind: 'silent', level: 'down', target: 'claude', text: 'Claude sent no data', start: iso(at('28T12:54')), end: iso(at('28T12:55')) },
 ];
 
 const normal = {
@@ -114,7 +114,7 @@ const normal = {
   activity,
 };
 
-// 24 hours in 5 minute steps. Values at 12.18 yesterday are the ones in the rewind design.
+// 24 hours in 5 minute steps. Values at 12:18 yesterday are the ones in the rewind design.
 const COUNT = 289, START = NOW - 1440 * MIN, PAST = Math.round((at('28T12:18') - START) / (5 * MIN));
 function day(now, past, swing, seed) {
   const v = stretch(noise(96, seed), COUNT).map((x, i) => round(past + (now - past) * Math.max(0, (i - PAST) / (COUNT - 1 - PAST)) + x * swing));
@@ -153,19 +153,19 @@ const states = { normal: clone(normal) };
 const cek = states.cek = clone(normal);
 cek.status = 'warning';
 cek.problems = [{
-  id: 'disk-arr', kind: 'disk', level: 'warning', target: 'arr', text: 'Disk Radarr dan Sonarr terisi 87%', since: iso(at('29T08:40')), grafana_url: '#contoh-grafana',
+  id: 'disk-arr', kind: 'disk', level: 'warning', target: 'arr', text: 'Radarr and Sonarr disk is 87% full', since: iso(at('29T08:40')), grafana_url: '#contoh-grafana',
   forecast: { days: 3, disk: [79, 79.4, 79.9, 80.3, 81.2, 82.2, 83, 83.6, 84.6, 85.8, 87] },
 }];
 set(cek, 'arr', { status: 'warning', disk: 87 });
 
 const mati = states.mati = clone(normal);
 mati.status = 'down'; mati.summary.machines.up = 13;
-mati.problems = [{ id: 'silent-pihole', kind: 'silent', level: 'down', target: 'pihole', text: 'Pi-hole tidak mengirim data selama 5 menit', since: iso(at('29T09:05')), grafana_url: '#contoh-grafana' }];
+mati.problems = [{ id: 'silent-pihole', kind: 'silent', level: 'down', target: 'pihole', text: 'Pi-hole has sent no data for 5 min', since: iso(at('29T09:05')), grafana_url: '#contoh-grafana' }];
 Object.assign(mati.devices.find((d) => d.id === 'pihole'), { status: 'down', cpu: null, ram: null });
 
 const putus = states.putus = clone(normal);
 putus.status = 'internet'; putus.summary.apps.up = 6;
-putus.problems = [{ id: 'internet', kind: 'internet', level: 'internet', text: 'Internet rumah sepertinya putus. 6 situs publik tidak bisa dibuka', since: iso(at('29T09:07')), grafana_url: '#contoh-grafana' }];
+putus.problems = [{ id: 'internet', kind: 'internet', level: 'internet', text: 'The home internet seems to be down. 6 public sites cannot be reached', since: iso(at('29T09:07')), grafana_url: '#contoh-grafana' }];
 putus.apps.filter((a) => a.scope === 'public').forEach((a) => { a.status = 'down'; delete a.latency_ms; });
 
 states.basi = clone(normal);
@@ -174,8 +174,8 @@ states.basi = clone(normal);
 const banyak = states.banyak = clone(cek);
 banyak.status = 'down'; banyak.summary.machines.up = 12;
 banyak.problems = [
-  { id: 'silent-jf', kind: 'silent', level: 'down', target: 'jellyfin', text: 'Jellyfin keluarga tidak mengirim data selama 26 menit', since: iso(at('29T08:44')), grafana_url: '#contoh-grafana' },
-  { ...mati.problems[0], since: iso(at('28T22:10')), text: 'Pi-hole tidak mengirim data selama 11 jam' },
+  { id: 'silent-jf', kind: 'silent', level: 'down', target: 'jellyfin', text: 'Family Jellyfin has sent no data for 26 min', since: iso(at('29T08:44')), grafana_url: '#contoh-grafana' },
+  { ...mati.problems[0], since: iso(at('28T22:10')), text: 'Pi-hole has sent no data for 11 hours' },
   ...cek.problems,
 ];
 Object.assign(banyak.devices.find((d) => d.id === 'jellyfin'), { status: 'down', cpu: null, ram: null });
@@ -187,7 +187,7 @@ sebagian.data_since = iso(at('28T11:56'));
 const bare = Object.fromEntries(sebagian.devices.map((d) => [d.id, d]));
 delete bare.server.temp; delete bare.server.history; delete bare.mybook.disk; delete bare.epigraph.cpu; delete bare.epigraph.history;
 delete bare.laptop.subtitle; bare.laptop.status = 'offline'; bare.iphone.last_seen = iso(at('12T08:00')); delete bare.ipad.last_seen;
-bare.arr.name = 'Radarr, Sonarr, dan Dispatcharr keluarga'; bare.nuvio.containers = 128; bare.server.uptime_s = 412 * 86400;
+bare.arr.name = 'Radarr, Sonarr and Dispatcharr for family'; bare.nuvio.containers = 128; bare.server.uptime_s = 412 * 86400;
 sebagian.tailscale = sebagian.tailscale.filter((t) => t.id !== 'laptop').concat({ id: 'laptop', os: 'CachyOS', tx_bytes: 987654321098, rx_bytes: 123456789012 });
 sebagian.apps.find((a) => a.id === 'nuvio').latency_ms = 12568;
 sebagian.activity = sebagian.activity.slice(0, 1);

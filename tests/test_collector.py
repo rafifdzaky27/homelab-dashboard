@@ -150,7 +150,7 @@ class AllowList(Base):
             self.assertNotIn(name, text)
         nuvio = self.one(data["devices"], "nuvio")
         self.assertEqual(nuvio["containers"], 4)
-        self.assertEqual(nuvio["container_ram"], [{"name": "database", "pct": 12}, {"name": "web", "pct": 9}, {"name": "lainnya", "pct": 3}])
+        self.assertEqual(nuvio["container_ram"], [{"name": "database", "pct": 12}, {"name": "web", "pct": 9}, {"name": "other", "pct": 3}])
 
     def test_sizes_are_given_for_listed_machines(self):
         devices = self.data()["devices"]
@@ -259,7 +259,7 @@ class Problems(Base):
         data = self.data()
         self.assertEqual(len(data["problems"]), 1, "machine and DNS are one fault")
         problem = data["problems"][0]
-        self.assertEqual((problem["target"], problem["level"], problem["text"]), ("pihole", "down", "Pi-hole tidak mengirim data selama 11 menit"))
+        self.assertEqual((problem["target"], problem["level"], problem["text"]), ("pihole", "down", "Pi-hole has sent no data for 11 min"))
         self.assertEqual(problem["since"], self.config.iso(NOW - 11 * MIN))
         self.assertEqual(self.one(data["devices"], "pihole")["status"], "down")
         self.assertEqual(self.one(data["apps"], "pihole")["status"], "down")
@@ -285,14 +285,14 @@ class Problems(Base):
     def test_an_app_that_only_fails_at_home(self):
         self.prom.fire("SiteDown", name="Jellyfin LAN")
         data = self.data()
-        self.assertEqual(data["problems"][0]["text"], "Jellyfin tidak bisa dibuka dari rumah")
+        self.assertEqual(data["problems"][0]["text"], "Jellyfin cannot be reached from home")
         self.assertEqual(self.one(data["apps"], "jellyfin")["status"], "ok")
         self.assertEqual(data["summary"]["apps"], {"up": 2, "total": 3})
 
     def test_a_full_disk_with_a_forecast(self):
         self.prom.fire("DiskAlmostFull", value=87.2, host="app-01")
         data = self.data()
-        self.assertEqual((data["status"], data["problems"][0]["text"]), ("warning", "Disk Nuvio terisi 87%"))
+        self.assertEqual((data["status"], data["problems"][0]["text"]), ("warning", "Nuvio disk is 87% full"))
         self.assertEqual(data["problems"][0]["forecast"]["days"], 1)
         self.assertEqual(self.one(data["devices"], "nuvio")["status"], "warning")
         self.assertEqual(data["summary"]["machines"]["up"], 3)
@@ -308,13 +308,13 @@ class Problems(Base):
         self.prom.fire("MyBookAlmostFull", value=91.4)
         self.prom.fire("ProxmoxStorageAlmostFull", value=86, storage="local")
         data = self.data()
-        self.assertEqual({p["text"] for p in data["problems"]}, {"My Book terisi 91%", "SSD Server terisi 86%"})
+        self.assertEqual({p["text"] for p in data["problems"]}, {"My Book is 91% full", "Server SSD is 86% full"})
         self.assertEqual({d["id"] for d in data["devices"] if d.get("status") == "warning"}, {"mybook", "server"})
 
     def test_a_rule_the_page_does_not_know_is_still_reported(self):
         self.prom.fire("SomethingNew", host="app-01")
         data = self.data()
-        self.assertEqual(data["problems"][0]["text"], "Ada alarm lain di Nuvio, cek Grafana")
+        self.assertEqual(data["problems"][0]["text"], "Another alarm is on for Nuvio, see Grafana")
 
     def test_offline_devices_are_not_a_problem(self):
         data = self.data()
@@ -334,7 +334,7 @@ class Activity(Base):
         self.prom.last_data["dns-02"] = start - 9 * MIN
         self.prom.was("HostSilent", start, start + 20 * MIN, host="dns-02")
         event = self.data()["activity"][0]
-        self.assertEqual(event["text"], "Pi-hole tidak mengirim data")
+        self.assertEqual(event["text"], "Pi-hole sent no data")
         self.assertEqual(event["start"], self.config.iso(start - 9 * MIN))
         self.assertLess(event["start"], event["end"])
 
@@ -349,7 +349,7 @@ class Activity(Base):
         self.prom.was("HostSilent", start, start + 5 * MIN, host="app-01")
         self.prom.was("HostRebooted", start + 6 * MIN, start + 15 * MIN, host="app-01")
         activity = self.data()["activity"]
-        self.assertEqual([e["text"] for e in activity], ["Nuvio tidak mengirim data, lalu menyala ulang"])
+        self.assertEqual([e["text"] for e in activity], ["Nuvio sent no data, then restarted"])
 
     def test_two_separate_events_stay_separate(self):
         for hours in (30, 10):
@@ -412,7 +412,7 @@ class Sender(unittest.TestCase):
 
 class Wording(unittest.TestCase):
     def test_lengths(self):
-        for seconds, text in ((45, "45 detik"), (360, "6 menit"), (3 * HOUR, "3 jam"), (17 * DAY, "17 hari")):
+        for seconds, text in ((45, "45 sec"), (HOUR, "1 hour"), (360, "6 min"), (3 * HOUR, "3 hours"), (17 * DAY, "17 days")):
             self.assertEqual(c.spoken(seconds), text)
 
 

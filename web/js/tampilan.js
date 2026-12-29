@@ -17,22 +17,22 @@ export function bacaData(mentah) {
 }
 
 function kalimatStatus(masalah) {
-  if (!masalah.length) return { tingkat: 'normal', ikon: 'circle-check', kalimat: 'Semua normal' };
+  if (!masalah.length) return { tingkat: 'normal', ikon: 'circle-check', kalimat: 'All normal' };
   const atas = masalah[0].level;
   const sama = masalah.filter((p) => p.level === atas);
   const ikon = IKON[atas];
-  if (atas === 'internet') return { tingkat: 'mati', ikon, kalimat: 'Internet putus' };
-  if (atas === 'warning') return { tingkat: 'cek', ikon, kalimat: `${sama.length} hal perlu dicek` };
-  const jenis = new Set(sama.map((p) => (p.kind === 'silent' ? 'mesin' : p.kind === 'app' ? 'aplikasi' : 'hal')));
-  return { tingkat: 'mati', ikon, kalimat: `${sama.length} ${jenis.size === 1 ? [...jenis][0] : 'hal'} mati` };
+  if (atas === 'internet') return { tingkat: 'mati', ikon, kalimat: 'Internet down' };
+  if (atas === 'warning') return { tingkat: 'cek', ikon, kalimat: `${sama.length} ${sama.length === 1 ? 'thing' : 'things'} to check` };
+  const jenis = new Set(sama.map((p) => (p.kind === 'silent' ? 'machine' : p.kind === 'app' ? 'app' : 'thing')));
+  return { tingkat: 'mati', ikon, kalimat: `${sama.length} ${jenis.size === 1 ? [...jenis][0] : 'thing'}${sama.length === 1 ? '' : 's'} down` };
 }
 
 /** Text under a problem. The phone has room for one short part. */
 export function keteranganMasalah(p, kini) {
-  const sejak = `Sejak ${waktu(p.since, kini)}`;
-  if (p.level === 'internet') return { panjang: `${sejak}, sudah ${lama(kini - p.since)}`, pendek: `Sudah ${lama(kini - p.since)}` };
-  if (p.level === 'down') return { panjang: `${sejak}, masih berlangsung`, pendek: 'Masih berlangsung' };
-  const perkiraan = p.forecast ? `Perkiraan penuh ${p.forecast.days} hari lagi` : '';
+  const sejak = `Since ${waktu(p.since, kini)}`;
+  if (p.level === 'internet') return { panjang: `${sejak}, for ${lama(kini - p.since)}`, pendek: `For ${lama(kini - p.since)}` };
+  if (p.level === 'down') return { panjang: `${sejak}, still going on`, pendek: 'Still going on' };
+  const perkiraan = p.forecast ? `Full in about ${p.forecast.days} ${p.forecast.days === 1 ? 'day' : 'days'}` : '';
   return { panjang: perkiraan ? `${perkiraan} · ${sejak}` : sejak, pendek: sejak, perkiraan };
 }
 
@@ -40,8 +40,8 @@ export function tampilanSekarang(data, kini, basi) {
   const tailscale = Object.fromEntries((data.tailscale ?? []).map((t) => [t.id, t]));
   const perangkat = data.devices.map((d) => ({ ...d, last_seen: ms(d.last_seen), tailscale: tailscale[d.id] }));
   const status = basi
-    ? { tingkat: 'basi', ikon: 'history', kalimat: `Data terakhir ${lama(kini - data.kini)} lalu`, sub: 'Mencoba lagi tiap 30 detik' }
-    : { ...kalimatStatus(data.problems), sub: `Diperbarui ${lama(kini - data.kini)} lalu` };
+    ? { tingkat: 'basi', ikon: 'history', kalimat: `Last data ${lama(kini - data.kini)} ago`, sub: 'Trying again every 30 seconds' }
+    : { ...kalimatStatus(data.problems), sub: `Updated ${lama(kini - data.kini)} ago` };
   return susun({ data, kini, basi, status, perangkat, apps: data.apps, masalah: basi ? [] : data.problems, ringkas: data.summary, mundur: null });
 }
 
@@ -78,8 +78,8 @@ export function tampilanMundur(data, riwayat, t, kini) {
     apps: { up: jumlah.total - apps.filter((a) => a.status === 'down').length, total: jumlah.total },
   };
   const beda = Math.round((awalHari(kini) - awalHari(t)) / 864e5);
-  const hari = beda === 0 ? 'hari ini' : beda === 1 ? 'kemarin' : `${namaHari(t)} ${tanggal(t)}`;
-  const status = { ...kalimatStatus(masalah), sub: `Keadaan ${hari} pukul ${jam(t)}`, subPendek: `${hari[0].toUpperCase()}${hari.slice(1)} pukul ${jam(t)}` };
+  const hari = beda === 0 ? 'today' : beda === 1 ? 'yesterday' : `${namaHari(t)} ${tanggal(t)}`;
+  const status = { ...kalimatStatus(masalah), sub: `As it was ${hari} at ${jam(t)}`, subPendek: `${hari[0].toUpperCase()}${hari.slice(1)} at ${jam(t)}` };
   return susun({ data, kini, basi: false, status, perangkat, apps, masalah, ringkas, mundur: { t, label: `${hari[0].toUpperCase()}${hari.slice(1)} ${jam(t)}`, teks: masalah[0]?.text ?? '' } });
 }
 

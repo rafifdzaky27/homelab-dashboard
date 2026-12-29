@@ -58,7 +58,7 @@ function rute() {
 }
 
 function susunTampilan() {
-  if (!s.data) return { memuat: true, kini: Date.now() + s.selisih, status: { tingkat: 'memuat', ikon: 'loader-circle', kalimat: 'Memuat data', sub: 'Mengambil angka terbaru' }, mundur: null };
+  if (!s.data) return { memuat: true, kini: Date.now() + s.selisih, status: { tingkat: 'memuat', ikon: 'loader-circle', kalimat: 'Loading data', sub: 'Fetching the latest numbers' }, mundur: null };
   const t = kini();
   s.basi = t - s.data.kini > (s.data.stale_after_s ?? 120) * 1000;
   if (s.basi) s.posisi = null;
@@ -79,7 +79,7 @@ function gambar() {
   for (const a of document.querySelectorAll('#navigasi a')) {
     if (a.dataset.untuk === r.halaman) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  document.title = r.halaman === 'aktivitas' ? 'Aktivitas · Homelab' : tampilan.memuat || tampilan.status.tingkat === 'normal' ? 'Homelab' : `${tampilan.status.kalimat} · Homelab`;
+  document.title = r.halaman === 'aktivitas' ? 'Activity · Homelab' : tampilan.memuat || tampilan.status.tingkat === 'normal' ? 'Homelab' : `${tampilan.status.kalimat} · Homelab`;
   gambarDetail(r.detail, L);
 }
 
@@ -216,7 +216,7 @@ setInterval(() => {
   if (!s.data || document.hidden || contoh) return;
   const umur = kini() - s.data.kini, basi = umur > (s.data.stale_after_s ?? 120) * 1000;
   if (basi !== s.basi) gambar();
-  else if (!basi && s.posisi === null && rute().halaman === 'beranda') document.getElementById('diperbarui').textContent = `Diperbarui ${lama(umur)} lalu`;
+  else if (!basi && s.posisi === null && rute().halaman === 'beranda') document.getElementById('diperbarui').textContent = `Updated ${lama(umur)} ago`;
 }, 1000);
 let ubah = 0;
 addEventListener('resize', () => { cancelAnimationFrame(ubah); ubah = requestAnimationFrame(gambar); });

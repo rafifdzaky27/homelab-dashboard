@@ -25,10 +25,10 @@ export function ikonBenda(id, kelas = '') {
 export const STATUS = {
   ok: { teks: 'Normal', ikon: 'circle-check', kelas: 'normal' },
   online: { teks: 'Online', ikon: 'circle-check', kelas: 'normal' },
-  warning: { teks: 'Perlu dicek', ikon: 'triangle-alert', kelas: 'cek' },
-  down: { teks: 'Mati', ikon: 'circle-x', kelas: 'mati' },
+  warning: { teks: 'To check', ikon: 'triangle-alert', kelas: 'cek' },
+  down: { teks: 'Down', ikon: 'circle-x', kelas: 'mati' },
   offline: { teks: 'Offline', ikon: 'moon', kelas: 'offline' },
-  unknown: { teks: 'Tidak diketahui', ikon: 'circle-question-mark', kelas: 'offline' },
+  unknown: { teks: 'Unknown', ikon: 'circle-question-mark', kelas: 'offline' },
 };
 export const statusTampil = (d, v) => (v.basi ? 'unknown' : d.status ?? 'unknown');
 
@@ -58,7 +58,7 @@ export const tautLuar = 'target="_blank" rel="noopener"';
 export function ringkasan(v) {
   const isi = v.memuat
     ? [['server', kerangka(57, 16), kerangka(40)], ['layout-grid', kerangka(55, 16), kerangka(50)], ['memory-stick', kerangka(51, 16), kerangka(78)]]
-    : [['server', nilai(v.ringkas.machines, (m) => `${m.up}/${m.total}`), 'mesin'], ['layout-grid', nilai(v.ringkas.apps, (m) => `${m.up}/${m.total}`), 'aplikasi'], ['memory-stick', nilai(v.ramServer), 'RAM server']];
+    : [['server', nilai(v.ringkas.machines, (m) => `${m.up}/${m.total}`), 'machines'], ['layout-grid', nilai(v.ringkas.apps, (m) => `${m.up}/${m.total}`), 'apps'], ['memory-stick', nilai(v.ramServer), 'server RAM']];
   return `<ul class="ringkas" data-kunci="ringkas">${isi.map(([i, a, b]) => `<li>${ikon(i, 26)}<p><b>${a}</b><span class="label">${b}</span></p></li>`).join('')}</ul>`;
 }
 

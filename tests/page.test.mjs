@@ -78,12 +78,12 @@ describe('handle on the 24 hour line', { concurrency: 4 }, () => {
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
     await page.mouse.move(x, y); await page.mouse.down();
     await page.mouse.move(x - 300, y, { steps: 8 }); await page.waitForTimeout(100);
-    assert.match(await page.textContent('.pil-jam'), /\d\d\.\d\d/);
+    assert.match(await page.textContent('.pil-jam'), /\d\d:\d\d/);
     await page.mouse.up();
-    assert.match(await page.textContent('#diperbarui'), /^Keadaan/);
+    assert.match(await page.textContent('#diperbarui'), /^As it was/);
     assert.notEqual(await page.textContent('[data-kunci="server"]'), now);
     await page.click('#kembali');
-    assert.match(await page.textContent('#diperbarui'), /^Diperbarui/);
+    assert.match(await page.textContent('#diperbarui'), /^Updated/);
     assert.equal(await page.textContent('[data-kunci="server"]'), now);
     await page.close();
   });
@@ -104,15 +104,15 @@ describe('handle on the 24 hour line', { concurrency: 4 }, () => {
   test('a past event is shown at its own time', async () => {
     const page = await open('mundur');
     await page.waitForFunction(() => document.querySelector('[data-kunci="server"]').textContent.includes('CPU'));
-    assert.match(await status(page), /1 mesin mati/);
-    assert.match(await page.textContent('[data-kunci="infra"]'), /5 dari 6 normal/);
+    assert.match(await status(page), /1 machine down/);
+    assert.match(await page.textContent('[data-kunci="infra"]'), /5 of 6 normal/);
     await page.close();
   });
 
   test('is absent while data is stale', async () => {
     const page = await open('basi');
     assert.equal(await page.locator('#gagang').count(), 0);
-    assert.match(await status(page), /Data terakhir 6 menit lalu/);
+    assert.match(await status(page), /Last data 6 min ago/);
     await page.close();
   });
 });
@@ -122,7 +122,7 @@ describe('detail panel', { concurrency: 4 }, () => {
     const page = await open('normal');
     await page.focus('a[href="#mesin/nuvio"]'); await page.keyboard.press('Enter');
     await page.waitForSelector('dialog[open]');
-    assert.match(await page.textContent('dialog'), /RAM per container/);
+    assert.match(await page.textContent('dialog'), /RAM by container/);
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog:not([open])', { state: 'attached' });
     await page.waitForTimeout(100);
@@ -135,9 +135,9 @@ describe('detail panel', { concurrency: 4 }, () => {
     const page = await open('normal');
     const text = async (id) => { await page.evaluate((h) => { location.hash = h; }, `mesin/${id}`); await page.waitForSelector(`dialog[open][data-isi="mesin/${id}"]`); return page.textContent('#isi-detail'); };
     const nuvio = await text('nuvio');
-    assert.match(nuvio, /CPU2 core8%/); assert.match(nuvio, /RAM2,2 dari 3,8 GB59%/); assert.match(nuvio, /Disk29,8 dari 62 GB48%/); assert.match(nuvio, /817 MB21%/);
-    assert.match(await text('server'), /SSD184 dari 348 GB53%/);
-    assert.match(await text('mybook'), /Terisi2,8 dari 3,6 TB78%/);
+    assert.match(nuvio, /CPU2 cores8%/); assert.match(nuvio, /RAM2\.2 of 3\.8 GB59%/); assert.match(nuvio, /Disk29\.8 of 62 GB48%/); assert.match(nuvio, /817 MB21%/);
+    assert.match(await text('server'), /SSD184 of 348 GB53%/);
+    assert.match(await text('mybook'), /Used2\.8 of 3\.6 TB78%/);
     await page.close();
   });
 
@@ -148,7 +148,7 @@ describe('detail panel', { concurrency: 4 }, () => {
     assert.equal(await page.locator('dialog[open]').count(), 0);
     await page.close();
     const direct = await open('normal', LAPTOP, { hash: '#aplikasi/jellyfin' });
-    assert.match(await direct.textContent('dialog[open]'), /Waktu respons/);
+    assert.match(await direct.textContent('dialog[open]'), /Response time/);
     await direct.close();
     const unknown = await open('normal', LAPTOP, { hash: '#mesin/entah' });
     assert.equal(await unknown.locator('dialog[open]').count(), 0);
@@ -206,7 +206,7 @@ describe('data', { concurrency: 4 }, () => {
   test('data that stops being written is called old, never normal', async () => {
     const sample = await json('normal');
     const page = await open('', LAPTOP, { prepare: live((r) => reply(r, at(sample, Date.now() - 200e3))) });
-    assert.match(await status(page), /Data terakhir 3 menit lalu/);
+    assert.match(await status(page), /Last data 3 min ago/);
     assert.equal(await page.locator('.lencana.normal').count(), 0);
     await page.close();
   });
@@ -217,14 +217,14 @@ describe('data', { concurrency: 4 }, () => {
       await p.addInitScript(() => { const real = Date.now; Date.now = () => real() + 3600e3; });
       await live((r) => reply(r, at(sample, Date.now())))(p);
     } });
-    assert.match(await status(page), /Semua normal/);
+    assert.match(await status(page), /All normal/);
     await page.close();
   });
 
   test('when the server cannot be reached the page keeps waiting and invents nothing', async () => {
     const page = await browser.newPage({ viewport: LAPTOP });
     await live((r) => r.abort())(page); await page.goto(base); await page.waitForTimeout(300);
-    assert.match(await status(page), /Memuat data/);
+    assert.match(await status(page), /Loading data/);
     assert.doesNotMatch(await page.textContent('main'), /\d%/);
     await page.close();
   });
@@ -245,14 +245,14 @@ describe('data', { concurrency: 4 }, () => {
       await page.goto(base); await page.waitForSelector('[data-kunci="laptop"]');
       const text = await page.textContent('main');
       assert.doesNotMatch(text, /undefined|NaN|null/, `${viewport.width}`);
-      assert.match(await page.textContent('[data-kunci="laptop"]'), /Tidak diketahui/);
+      assert.match(await page.textContent('[data-kunci="laptop"]'), /Unknown/);
       await page.close();
     }
   });
 
   test('server RAM at 80% is not a problem and offline devices do not count', async () => {
     const page = await open('normal');
-    assert.match(await status(page), /Semua normal/);
+    assert.match(await status(page), /All normal/);
     assert.match(await page.textContent('.ringkas'), /80%/);
     assert.equal(await page.locator('main .cek, main .mati').count(), 0);
     await page.close();

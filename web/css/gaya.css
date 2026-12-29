@@ -157,6 +157,7 @@ h1, .h1 { font-size: var(--ukuran-judul); font-weight: 600; letter-spacing: -1px
 .bilah i { display: block; height: 100%; border-radius: 2px; background: #fff; opacity: var(--opasitas-angka); }
 .jumlah-normal { font-size: var(--ukuran-angka); }
 .layanan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.infra:is(.cek, .mati) .layanan { grid-template-columns: repeat(3, auto); justify-content: space-between; }
 .layanan li { display: flex; align-items: center; gap: 8px; min-height: 22px; min-width: 0; }
 .layanan li span:last-child { white-space: nowrap; }
 .layanan li.cek, .layanan li.mati { color: var(--warna); font-weight: 600; }
@@ -353,7 +354,7 @@ dialog[open]::backdrop { animation: muncul .2s; }
   .masalah { width: calc((100% - 16px) / 2); }
   .kartu-masalah { padding: 0 16.5px; gap: 12px; }
   .hari { gap: 16px; padding: 0 20px; }
-  .nama-hari { width: 96px; }
+  .nama-hari { width: 100px; }
   .ringkas-hari { width: 90px; }
   .halaman[data-halaman="aktivitas"] main { gap: 16px; padding-bottom: calc(24px + var(--aman-bawah)); }
   .kartu.terbuka { padding-bottom: 16px; }
@@ -394,7 +395,7 @@ dialog[open]::backdrop { animation: muncul .2s; }
   .masalah { width: 560px; max-width: calc(100% - 132px); }
   .kartu-masalah { padding: 0 18.5px; gap: 14px; }
   .hari { gap: 14px; }
-  .nama-hari, .ringkas-hari { width: 84px; }
+  .ringkas-hari { width: 84px; }
   .kartu.terbuka { padding-bottom: 10px; }
 
   .kepala { flex-wrap: wrap; row-gap: 14px; }
@@ -496,7 +497,7 @@ dialog[open]::backdrop { animation: muncul .2s; }
   .judul-halaman { font-size: 34px; letter-spacing: 0; }
   .skala-jam { font-size: 13px; }
   .hari { gap: 8px; padding: 0 14px; }
-  .nama-hari { width: 58px; }
+  .nama-hari { width: 74px; }
   .nama-hari b { font-size: 15px; white-space: nowrap; }
   .nama-hari .label { font-size: 13px; }
   .ringkas-hari { width: 66px; font-size: 13px; }
@@ -521,6 +522,9 @@ dialog[open]::backdrop { animation: muncul .2s; }
   .kolom-kiri, .kolom-kanan { gap: 12px; }
   .badan-aplikasi, .badan-aplikasi .kolom-kanan { gap: 14px; }
   .container-ram, .container-ram ul { gap: 7px; }
+}
+@media (max-width: 359.98px) {
+  .status { font-size: 28px; }
 }
 @media (max-width: 389.98px) {
   .status.basi { font-size: 21px; }

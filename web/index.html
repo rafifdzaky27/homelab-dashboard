@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>Homelab</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Keadaan server rumah dalam satu layar.">
+  <meta name="description" content="The state of the home server on one screen.">
   <meta name="theme-color" content="#1b3a45">
   <meta name="color-scheme" content="dark">
   <meta name="mobile-web-app-capable" content="yes">
@@ -28,14 +28,14 @@
 <body>
   <div id="halaman" class="halaman" data-keadaan="memuat" data-halaman="beranda">
     <div class="latar" aria-hidden="true"></div>
-    <nav id="navigasi" class="navigasi" aria-label="Halaman">
-      <a href="#" data-untuk="beranda"><svg class="ikon" width="20" height="20" aria-hidden="true"><use href="aset/ikon/lucide.svg#house"/></svg>Beranda</a>
-      <a href="#aktivitas" data-untuk="aktivitas"><svg class="ikon" width="20" height="20" aria-hidden="true"><use href="aset/ikon/lucide.svg#activity"/></svg>Aktivitas</a>
+    <nav id="navigasi" class="navigasi" aria-label="Pages">
+      <a href="#" data-untuk="beranda"><svg class="ikon" width="20" height="20" aria-hidden="true"><use href="aset/ikon/lucide.svg#house"/></svg>Home</a>
+      <a href="#aktivitas" data-untuk="aktivitas"><svg class="ikon" width="20" height="20" aria-hidden="true"><use href="aset/ikon/lucide.svg#activity"/></svg>Activity</a>
     </nav>
     <main id="isi"></main>
   </div>
   <dialog id="detail" aria-labelledby="judul-detail"><div id="isi-detail" tabindex="-1" autofocus></div></dialog>
-  <noscript>Halaman ini memerlukan JavaScript.</noscript>
+  <noscript>This page needs JavaScript.</noscript>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -17,8 +17,8 @@ temperature = { host = "guest-that-sees-the-sensors", chip = "platform_coretemp_
 [drive]                        # optional: a disk that is mounted in one of the machines
 id = "mybook"
 name = "My Book"
-subtitle = "Harddisk film · 3,6 TB"
-size = "3,6 TB"
+subtitle = "Film drive · 3.6 TB"
+size = "3.6 TB"
 host = "media-01"
 mountpoint = "/media/films"
 alert = "MyBookAlmostFull"     # name of its own alert rule
@@ -41,7 +41,7 @@ host = "app-01"                # the "host" label in Prometheus
 [[machines]]
 id = "jellyfin"
 group = "vm"
-name = "Jellyfin keluarga"
+name = "Family Jellyfin"
 host = "media-01"
 cpu_from = "proxmox"           # for LXC containers, which see the processor of the whole server
 

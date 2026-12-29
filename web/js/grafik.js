@@ -48,7 +48,7 @@ export function jejak({ w, h: H, kini, kejadian, keadaan, mulaiMasalah, posisi =
       const kanan = posisi === null ? (kecil ? 90 : 120) : kosongKanan;
       if (besar && x > Math.max(16, kosongKiri) && x < w - kanan && !dekat) isi += `<text x="${x.toFixed(2)}" y="${h + 5 + ukuranLabel}" text-anchor="middle" class="teks-jejak" font-size="${ukuranLabel}">${jam(t)}</text>`;
     }
-    if (posisi === null) isi += `<text x="${w}" y="${h + 5 + ukuranLabel}" text-anchor="end" class="teks-jejak" font-size="${ukuranLabel}">Sekarang</text>`;
+    if (posisi === null) isi += `<text x="${w}" y="${h + 5 + ukuranLabel}" text-anchor="end" class="teks-jejak" font-size="${ukuranLabel}">Now</text>`;
   }
   if (keadaan === 'memuat') return svg(w, H, isi + garis(`M1 ${mid}H${x1}`, '#FFFFFF73', 'stroke-dasharray="2 8"'));
   if (posisi !== null) {
@@ -134,7 +134,7 @@ export function grafikMini(nilai, tinggi) {
 export function grafikRinci({ nilai, w, h, awal, akhir, satuan }) {
   const x1 = w - 5, atas = 22, bawah = h - 22, n = nilai.length;
   const ada = nilai.map((v, i) => [i, v]).filter(([, v]) => v != null);
-  if (ada.length < 2) return '<p class="tak-ada">Belum ada data untuk rentang ini</p>';
+  if (ada.length < 2) return '<p class="tak-ada">No data for this period yet</p>';
   const maks = ada.reduce((a, b) => (b[1] > a[1] ? b : a)), min = ada.reduce((a, b) => (b[1] < a[1] ? b : a));
   // A nearly flat series stays nearly flat instead of being blown up to full height.
   const kurang = Math.max(0, 4 - (maks[1] - min[1])) / 2, lo = min[1] - kurang, hi = maks[1] + kurang;
@@ -145,7 +145,7 @@ export function grafikRinci({ nilai, w, h, awal, akhir, satuan }) {
   isi += `<circle cx="${X(ia)}" cy="${Y(va)}" r="4" fill="#fff"/>`;
   let label = '';
   if (maks[1] - min[1] >= 1) {
-    for (const [[i, v], nama, dy] of [[maks, 'Tertinggi', -25], [min, 'Terendah', 9]]) {
+    for (const [[i, v], nama, dy] of [[maks, 'Highest', -25], [min, 'Lowest', 9]]) {
       isi += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="var(--latar-gelap)" stroke="#fff" stroke-width="2"/>`;
       label += `<span class="tanda" style="left:${Math.max(48, Math.min(w - 48, X(i))).toFixed(1)}px;top:${(Y(v) + dy).toFixed(1)}px">${nama} ${satuan(v)}</span>`;
     }

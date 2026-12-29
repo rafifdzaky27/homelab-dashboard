@@ -10,9 +10,9 @@ const LEBAR_KARTU_MASALAH = { laptop: [670, 16], mendatar: [565, 12], tegak: [56
 export function beranda(v, lebar, geser) {
   const L = layar();
   return `${kepala(v, L)}${bagianJejak(v, L, lebar, geser)}
-    <section class="perangkat" data-kunci="perangkat" aria-label="Perangkat">${v.memuat ? perangkatMemuat(L) : perangkat(v, L)}</section>
-    <section class="bagian" data-kunci="mesin"><h2>Mesin</h2>${v.memuat ? mesinMemuat(L) : mesin(v, L)}</section>
-    <section class="bagian" data-kunci="aplikasi"><h2>Aplikasi</h2>${v.memuat ? aplikasiMemuat(L) : aplikasi(v, L)}</section>`;
+    <section class="perangkat" data-kunci="perangkat" aria-label="Devices">${v.memuat ? perangkatMemuat(L) : perangkat(v, L)}</section>
+    <section class="bagian" data-kunci="mesin"><h2>Machines</h2>${v.memuat ? mesinMemuat(L) : mesin(v, L)}</section>
+    <section class="bagian" data-kunci="aplikasi"><h2>Apps</h2>${v.memuat ? aplikasiMemuat(L) : aplikasi(v, L)}</section>`;
 }
 
 function kepala(v, L) {
@@ -44,8 +44,8 @@ function keteranganJejak(v, L, u, X, posisi, geser) {
   const awal = v.kini - HARI;
   const selesai = v.data.kejadian.filter((e) => e.end && e.end > awal);
   const hariIni = awalHari(v.kini);
-  const kapan = selesai.every((e) => e.start < hariIni) ? 'kemarin' : selesai.every((e) => e.start >= hariIni) ? 'hari ini' : 'dalam 24 jam';
-  const teks = selesai.length ? `${selesai.length} kejadian ${kapan}, semua pulih` : 'Tenang selama 24 jam';
+  const kapan = selesai.every((e) => e.start < hariIni) ? 'yesterday' : selesai.every((e) => e.start >= hariIni) ? 'today' : 'in 24 hours';
+  const teks = selesai.length ? `${selesai.length} ${selesai.length === 1 ? 'event' : 'events'} ${kapan}, all recovered` : 'Quiet for 24 hours';
   const lebarTeks = teks.length * 7 + 24;
   // Put the text in the first gap that is wide enough, from the newest event back.
   // A problem that is still going on fills the line up to now, so the text has to end before it.
@@ -77,22 +77,22 @@ function bagianJejak(v, L, lebar, geser) {
   });
   const mid = (u.label ? u.h - 24 : u.h) * 0.6;
   const menit = posisi === null ? 0 : Math.round((posisi - v.kini) / 60e3);
-  const gagang = v.memuat || v.basi ? '' : `<div class="gagang" id="gagang" role="slider" tabindex="0" aria-label="Lihat keadaan 24 jam terakhir" aria-orientation="horizontal"
-      aria-valuemin="-1440" aria-valuemax="0" aria-valuenow="${menit}" aria-valuetext="${posisi === null ? 'Sekarang' : esc(v.mundur.label)}" style="left:${p.toFixed(1)}px;top:${mid}px">
+  const gagang = v.memuat || v.basi ? '' : `<div class="gagang" id="gagang" role="slider" tabindex="0" aria-label="Look back at the last 24 hours" aria-orientation="horizontal"
+      aria-valuemin="-1440" aria-valuemax="0" aria-valuenow="${menit}" aria-valuetext="${posisi === null ? 'Now' : esc(v.mundur.label)}" style="left:${p.toFixed(1)}px;top:${mid}px">
       <span>${posisi === null ? '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M11.5 5.5 7.5 10l4 4.5"/></svg>' : '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M7 6.5 4 10l3 3.5M13 6.5l3 3.5-3 3.5"/></svg>'}</span></div>`;
   const lebarPil = L === 'hp' ? 114.4 : 123.2;
   const pil = posisi === null ? '' : `<p class="pil-jam" style="left:${Math.max(0, Math.min(u.w - lebarPil, p - lebarPil / 2)).toFixed(1)}px;width:${lebarPil}px;top:${(u.label ? u.h - 24 : u.h) - 4}px">${esc(v.mundur.label)}</p>`;
-  const kembali = posisi === null || geser ? '' : `<button class="kembali-sekarang ${tombolKiri ? 'kiri' : ''}" id="kembali" type="button">Kembali ke sekarang${ikon('arrow-right', 16)}</button>`;
+  const kembali = posisi === null || geser ? '' : `<button class="kembali-sekarang ${tombolKiri ? 'kiri' : ''}" id="kembali" type="button">Back to now${ikon('arrow-right', 16)}</button>`;
   const tingkat = v.basi || v.memuat ? '' : kartu.length ? (kartu[0].level === 'warning' ? 'cek' : 'mati') : '';
-  return `<section class="jejak ${tingkat}" data-kunci="jejak" aria-label="24 jam terakhir"><div class="garis-jejak" id="garis" style="width:${u.w}px;height:${u.h}px">${gambar}${v.memuat ? '' : keteranganJejak(v, L, u, X, posisi, geser)}${pil}${gagang}</div>
+  return `<section class="jejak ${tingkat}" data-kunci="jejak" aria-label="Last 24 hours"><div class="garis-jejak" id="garis" style="width:${u.w}px;height:${u.h}px">${gambar}${v.memuat ? '' : keteranganJejak(v, L, u, X, posisi, geser)}${pil}${gagang}</div>
     ${kembali}${kartu.length ? `<ul class="masalah ${kartu.length > 1 ? 'banyak' : ''}">${kartu.map((q) => kartuMasalah(q, v, L)).join('')}</ul>` : ''}</section>`;
 }
 
 function kartuMasalah(p, v, L) {
   const k = keteranganMasalah(p, v.kini), tingkat = p.level === 'warning' ? 'cek' : 'mati';
   const simbol = { internet: 'wifi-off', down: 'circle-x', warning: 'triangle-alert' }[p.level];
-  const grafana = p.grafana_url ? `<a class="tombol" href="${esc(p.grafana_url)}" ${tautLuar}>Buka di Grafana${ikon('arrow-up-right', 18)}</a>` : '';
-  const sempit = innerWidth < 1140, ringkas = sempit && p.text.length > 34;
+  const grafana = p.grafana_url ? `<a class="tombol" href="${esc(p.grafana_url)}" ${tautLuar}>Open in Grafana${ikon('arrow-up-right', 18)}</a>` : '';
+  const sempit = innerWidth < 1140, ringkas = (sempit && p.text.length > 34) || (L === 'mendatar' && p.forecast);
   if (L !== 'hp') return `<li class="kartu-masalah ${tingkat}" data-kunci="${esc(p.id)}">${ikon(simbol, 28)}<div><p class="kalimat">${esc(p.text)}</p><p class="label">${esc(ringkas ? k.perkiraan || k.pendek : k.panjang)}</p></div>${p.forecast && !sempit ? grafikPerkiraan(p.forecast.disk) : ''}${grafana}</li>`;
   // A sentence of two lines leaves no room for the forecast line, so the forecast replaces the start time.
   const panjang = p.text.length > 34 || innerWidth < 390, bawah = panjang && k.perkiraan ? k.perkiraan : k.pendek;
@@ -114,7 +114,7 @@ function perangkat(v, L) {
 }
 
 function fakta(d) {
-  return [[d.disk_label ?? 'Disk', d.disk, undefined], ['Suhu', d.temp, (t) => `${Math.round(t)} °C`], ['Menyala', d.uptime_s, menyala]]
+  return [[d.disk_label ?? 'Disk', d.disk, undefined], ['Temp', d.temp, (t) => `${Math.round(t)} °C`], ['Uptime', d.uptime_s, menyala]]
     .filter(([, x]) => x != null).map(([l, x, f]) => `<p><span class="label">${l}</span>${nilai(x, f)}</p>`).join('');
 }
 
@@ -130,15 +130,15 @@ function kecil(d, v, L) {
   const hilang = d.tanpaRiwayat, disk = d.disk != null;
   let baris = '', isi = '';
   if (L === 'hp') {
-    if (hilang) baris = `${titik('unknown')}<span>Tanpa riwayat</span>`;
-    else if (d.id === 'mybook') baris = `${tepi(s) ? titik(s) : ''}<span class="${v.basi ? 'pudar' : ''}">${[d.size, disk ? `terisi ${Math.round(d.disk)}%` : 'data belum tersedia'].filter(Boolean).join(', ')}</span>`;
-    else baris = `${titik(s)}<span>${d.status === 'offline' && lihat ? `Offline, ${lihat} lalu` : (STATUS[d.status] ?? STATUS.unknown).teks}</span>`;
+    if (hilang) baris = `${titik('unknown')}<span>No history</span>`;
+    else if (d.id === 'mybook') baris = `${tepi(s) ? titik(s) : ''}<span class="${v.basi ? 'pudar' : ''}">${[d.size, disk ? `${Math.round(d.disk)}% used` : 'no data yet'].filter(Boolean).join(', ')}</span>`;
+    else baris = `${titik(s)}<span>${d.status === 'offline' && lihat ? `Offline ${lihat}` : (STATUS[d.status] ?? STATUS.unknown).teks}</span>`;
     baris = `<p class="label sub">${baris}</p>`;
   } else {
     baris = `<p class="label sub">${esc(d.subtitle ?? '')}</p>`;
-    if (hilang) isi = '<p class="terang">Riwayat tidak disimpan</p>';
-    else if (d.id === 'mybook') isi = disk ? `<div class="kapasitas"><p class="baris"><span class="label">Terisi</span>${nilai(d.disk)}</p><div class="bilah"><i style="width:${Math.min(100, d.disk)}%"></i></div></div>` : '<p class="terang">Data belum tersedia</p>';
-    else if (d.status === 'offline') isi = `<p class="terang">${lihat ? `Terakhir terlihat ${lihat} lalu` : 'Waktu terakhir tidak diketahui'}</p>`;
+    if (hilang) isi = '<p class="terang">History is not kept</p>';
+    else if (d.id === 'mybook') isi = disk ? `<div class="kapasitas"><p class="baris"><span class="label">Used</span>${nilai(d.disk)}</p><div class="bilah"><i style="width:${Math.min(100, d.disk)}%"></i></div></div>` : '<p class="terang">No data yet</p>';
+    else if (d.status === 'offline') isi = `<p class="terang">${lihat ? `Last seen ${lihat} ago` : 'Last seen is unknown'}</p>`;
     else if (d.tailscale?.rx_bytes != null) isi = lalulintas(d.tailscale);
   }
   const lencanaTampil = L !== 'hp' && (d.id !== 'mybook' || tepi(s) || s === 'unknown' && !v.basi || v.basi);
@@ -147,17 +147,17 @@ function kecil(d, v, L) {
 }
 
 // Tailscale counts from the server's side: what the server received is what the laptop sent.
-export const lalulintas = (t) => `<div class="lalulintas"><p class="label">Tailscale</p><div><p class="baris"><span class="label">Terkirim</span>${nilai(t.rx_bytes, ukuran)}</p><p class="baris"><span class="label">Diterima</span>${nilai(t.tx_bytes, ukuran)}</p></div></div>`;
+export const lalulintas = (t) => `<div class="lalulintas"><p class="label">Tailscale</p><div><p class="baris"><span class="label">Sent</span>${nilai(t.rx_bytes, ukuran)}</p><p class="baris"><span class="label">Received</span>${nilai(t.tx_bytes, ukuran)}</p></div></div>`;
 
 function infrastruktur(v, L) {
   const s = v.basi ? 'unknown' : v.infraStatus;
   const layanan = v.infra.map((d) => {
     const x = statusTampil(d, v), buruk = x === 'down' || x === 'warning';
-    return `<li class="${tepi(x)}">${titik(x)}<span>${esc(d.name)}${buruk ? (x === 'down' ? ' mati' : ' perlu dicek') : ''}</span></li>`;
+    return `<li class="${tepi(x)}">${titik(x)}<span>${esc(d.name)}${buruk ? (x === 'down' ? ' down' : ' to check') : ''}</span></li>`;
   }).join('');
-  return `<a class="kartu lebar infra ${tepi(s)}" href="#mesin/infra" data-kunci="infra" aria-label="Infrastruktur, ${v.infraNormal} dari ${v.infra.length} normal">${L === 'hp' ? '' : gambar('infrastruktur')}
-    <div class="data"><div><div class="kepala-kartu"><h3>Infrastruktur</h3>${tepi(s) || (v.basi && L !== 'hp') ? lencana(s) : ''}</div><p class="jumlah-normal"><span class="angka">${v.infraNormal} dari ${v.infra.length} normal</span></p></div>
-    <div class="isi"><ul class="layanan">${layanan}</ul><div class="dua"><p class="baris"><span class="label">CPU tertinggi</span>${nilai(v.infraCpu)}</p><p class="baris"><span class="label">RAM tertinggi</span>${nilai(v.infraRam)}</p></div></div></div></a>`;
+  return `<a class="kartu lebar infra ${tepi(s)}" href="#mesin/infra" data-kunci="infra" aria-label="Infrastructure, ${v.infraNormal} of ${v.infra.length} normal">${L === 'hp' ? '' : gambar('infrastruktur')}
+    <div class="data"><div><div class="kepala-kartu"><h3>Infrastructure</h3>${tepi(s) || (v.basi && L !== 'hp') ? lencana(s) : ''}</div><p class="jumlah-normal"><span class="angka">${v.infraNormal} of ${v.infra.length} normal</span></p></div>
+    <div class="isi"><ul class="layanan">${layanan}</ul><div class="dua"><p class="baris"><span class="label">Highest CPU</span>${nilai(v.infraCpu)}</p><p class="baris"><span class="label">Highest RAM</span>${nilai(v.infraRam)}</p></div></div></div></a>`;
 }
 
 /* ---------- machines ---------- */
@@ -167,7 +167,7 @@ function mesin(v, L) {
   return `<div class="kisi-mesin">${v.mesin.map((d) => {
     const s = statusTampil(d, v);
     return `<a class="kartu mesin ${tepi(s)}" href="#mesin/${d.id}" data-kunci="${d.id}" ${namai(d, s, d.cpu == null ? '' : `CPU ${Math.round(d.cpu)}%, RAM ${Math.round(d.ram)}%`)}>${tepi(s) ? lencana(s, 'melayang') : ''}
-      <div class="atas"><span class="ikon-mesin">${ikonBenda(d.id)}</span>${d.containers ? `<p class="container"><b class="angka">${d.containers}</b><span class="label">container</span></p>` : ''}</div>
+      <div class="atas"><span class="ikon-mesin">${ikonBenda(d.id)}</span>${d.containers ? `<p class="container"><b class="angka">${d.containers}</b><span class="label">${d.containers === 1 ? 'container' : 'containers'}</span></p>` : ''}</div>
       <h3>${esc(d.name)}</h3><div class="dua">${metrik('CPU', d.cpu, d.history?.cpu, 30)}${metrik('RAM', d.ram, d.history?.ram, 30)}</div></a>`;
   }).join('')}</div>`;
 }
@@ -180,10 +180,10 @@ function aplikasi(v, L) {
     const kunci = `data-kunci="${a.id}"`, buka = `class="buka" href="${esc(a.url)}" ${tautLuar}`;
     if (L === 'hp') {
       const ubin = `<span class="ubin ${mati ? 'mati' : ''}">${ikonBenda(a.id)}${a.status ? `<span class="sudut">${titik(s)}</span>` : ''}</span>`;
-      return `<div class="aplikasi" ${kunci}><a ${buka} aria-label="Buka ${esc(a.name)}">${ubin}${a.status ? '' : `<span class="nama">${esc(a.name)}</span>`}</a>${a.status ? `<a class="nama rinci" href="#aplikasi/${a.id}" aria-label="Rincian ${esc(a.name)}, ${STATUS[s].teks}">${esc(a.name)}</a>` : ''}</div>`;
+      return `<div class="aplikasi" ${kunci}><a ${buka} aria-label="Open ${esc(a.name)}">${ubin}${a.status ? '' : `<span class="nama">${esc(a.name)}</span>`}</a>${a.status ? `<a class="nama rinci" href="#aplikasi/${a.id}" aria-label="Details of ${esc(a.name)}, ${STATUS[s].teks}">${esc(a.name)}</a>` : ''}</div>`;
     }
-    const waktu = mati ? (v.masalah.some((p) => p.level === 'internet') ? 'Putus' : 'Mati') : a.latency_ms == null ? '–' : respons(a.latency_ms);
-    const kanan = a.status ? `<a class="rinci ${mati ? 'mati' : ''}" href="#aplikasi/${a.id}" aria-label="Rincian ${esc(a.name)}, ${STATUS[s].teks}, ${waktu}">${titik(s)}<span class="label angka">${waktu}</span></a>` : `<span class="keluar">${ikon('arrow-up-right', 16)}</span>`;
+    const waktu = mati ? (v.masalah.some((p) => p.level === 'internet') ? 'Offline' : 'Down') : a.latency_ms == null ? '–' : respons(a.latency_ms);
+    const kanan = a.status ? `<a class="rinci ${mati ? 'mati' : ''}" href="#aplikasi/${a.id}" aria-label="Details of ${esc(a.name)}, ${STATUS[s].teks}, ${waktu}">${titik(s)}<span class="label angka">${waktu}</span></a>` : `<span class="keluar">${ikon('arrow-up-right', 16)}</span>`;
     return `<div class="aplikasi kaca" ${kunci}><a ${buka}>${ikonBenda(a.id)}<span class="nama">${esc(a.name)}</span></a>${kanan}</div>`;
   }).join('')}</div>`;
 }

@@ -96,12 +96,13 @@ def without_none(record):
 
 
 def spoken(seconds):
-    """Same wording as lama() in web/js/format.js."""
+    """Same wording as duration() in web/js/format.js."""
     seconds = max(0, round(seconds))
-    for size, unit in ((DAY, "hari"), (HOUR, "jam"), (MINUTE, "menit")):
+    for size, unit in ((DAY, "day"), (HOUR, "hour")):
         if seconds >= size:
-            return f"{seconds // size} {unit}"
-    return f"{seconds} detik"
+            count = seconds // size
+            return f"{count} {unit}{'' if count == 1 else 's'}"
+    return f"{seconds // MINUTE} min" if seconds >= MINUTE else f"{seconds} sec"
 
 
 def timestamp(text):
@@ -176,12 +177,12 @@ class Alarms:
     # Each function below returns (kind, level, target id, sentence now, sentence afterwards) or None.
     def describe(self, name, labels, value, length):
         c = self.config
-        full = f" terisi {round(value)}%" if value is not None else " hampir penuh"
-        left = f" tersisa {round(value)}%" if value is not None else " hampir habis"
+        full = f" is {round(value)}% full" if value is not None else " is almost full"
+        left = f" has {round(value)}% left" if value is not None else " is almost used up"
         machine = c.by_host.get(labels.get("host"))
         if name == "InternetDown":
             sites = sum(1 for a in c.apps if a.get("scope") == "public" and "probe" in a)
-            return "internet", "internet", None, f"Internet rumah sepertinya putus. {sites} situs publik tidak bisa dibuka", "Internet rumah putus"
+            return "internet", "internet", None, f"The home internet seems to be down. {sites} public {'site' if sites == 1 else 'sites'} cannot be reached", "The home internet was down"
         if name in ("SiteDown", "DnsDown", "CertificateExpiring"):
             probe = labels.get("name")
             app, home = c.app_by_probe.get(probe), c.app_by_home_probe.get(probe)
@@ -190,39 +191,39 @@ class Alarms:
             target = (app or home)["id"]
             title = (app or home)["name"]
             if name == "CertificateExpiring":
-                text = f"Sertifikat {title} habis dalam 14 hari"
+                text = f"The certificate of {title} expires within 14 days"
                 return "certificate", "warning", target, text, text
             if home:
-                text = f"{title} tidak bisa dibuka dari rumah"
-                return "home", "down", target, text, text
-            text = f"DNS {title} tidak menjawab" if name == "DnsDown" else f"{title} tidak bisa dibuka"
-            return "app", "down", target, text, text
+                text = f"{title} cannot be reached from home"
+                return "home", "down", target, text, f"{title} could not be reached from home"
+            if name == "DnsDown":
+                return "app", "down", target, f"{title} DNS is not answering", f"{title} DNS did not answer"
+            return "app", "down", target, f"{title} cannot be reached", f"{title} could not be reached"
         if name == "ProxmoxSilent":
-            return "silent", "down", c.server["id"], f"{c.server['name']} tidak mengirim data selama {length}", f"{c.server['name']} tidak mengirim data"
+            return "silent", "down", c.server["id"], f"{c.server['name']} has sent no data for {length}", f"{c.server['name']} sent no data"
         if name == "ProxmoxMemoryLow":
-            return "memory", "warning", c.server["id"], f"RAM {c.server['name']}{left}", f"RAM {c.server['name']} hampir habis"
+            return "memory", "warning", c.server["id"], f"{c.server['name']} RAM{left}", f"{c.server['name']} RAM was almost used up"
         if name == "ProxmoxStorageAlmostFull":
-            return "disk", "warning", c.server["id"], f"SSD {c.server['name']}{full}", f"SSD {c.server['name']} hampir penuh"
+            return "disk", "warning", c.server["id"], f"{c.server['name']} SSD{full}", f"{c.server['name']} SSD was almost full"
         if c.drive and name == c.drive.get("alert"):
-            return "disk", "warning", c.drive["id"], f"{c.drive['name']}{full}", f"{c.drive['name']} hampir penuh"
+            return "disk", "warning", c.drive["id"], f"{c.drive['name']}{full}", f"{c.drive['name']} was almost full"
         if not machine:
             # Another machine: not ours to mention. Without any machine or site it is about the house.
             if "host" in labels or "name" in labels:
                 return None
-            return "other", "warning", None, "Ada alarm lain, cek Grafana", "Alarm lain"
+            return "other", "warning", None, "Another alarm is on, see Grafana", "Another alarm"
         title = machine["name"]
         if name == "HostSilent":
-            return "silent", "down", machine["id"], f"{title} tidak mengirim data selama {length}", f"{title} tidak mengirim data"
+            return "silent", "down", machine["id"], f"{title} has sent no data for {length}", f"{title} sent no data"
         if name == "HostRebooted":
-            return "reboot", "warning", machine["id"], f"{title} menyala ulang", f"{title} menyala ulang"
+            return "reboot", "warning", machine["id"], f"{title} restarted", f"{title} restarted"
         if name == "DiskAlmostFull":
-            return "disk", "warning", machine["id"], f"Disk {title}{full}", f"Disk {title} hampir penuh"
+            return "disk", "warning", machine["id"], f"{title} disk{full}", f"{title} disk was almost full"
         if name == "MemoryLow":
-            return "memory", "warning", machine["id"], f"RAM {title}{left}", f"RAM {title} hampir habis"
+            return "memory", "warning", machine["id"], f"{title} RAM{left}", f"{title} RAM was almost used up"
         if name == "ServiceFailed":
-            text = f"Ada layanan yang gagal di {title}"
-            return "service", "warning", machine["id"], text, text
-        return "other", "warning", machine["id"], f"Ada alarm lain di {title}, cek Grafana", f"Alarm lain di {title}"
+            return "service", "warning", machine["id"], f"A service failed on {title}", f"A service failed on {title}"
+        return "other", "warning", machine["id"], f"Another alarm is on for {title}, see Grafana", f"Another alarm for {title}"
 
     def began(self, name, labels, fired):
         """When the trouble started, which is earlier than when the alarm went off."""
@@ -319,7 +320,7 @@ class Alarms:
             if e["kind"] == "reboot":
                 before = [s for s in silent if s["target"] == e["target"] and s["end"] and touches(e, s)]
                 if before:
-                    before[0]["text"] = before[0]["text"].removesuffix(", lalu menyala ulang") + ", lalu menyala ulang"
+                    before[0]["text"] = before[0]["text"].removesuffix(", then restarted") + ", then restarted"
                     continue
             twin = next((k for k in kept if (k["kind"], k["target"]) == (e["kind"], e["target"]) and touches(e, k)), None)
             if twin:
@@ -332,7 +333,7 @@ class Alarms:
         outside = [e for e in kept if e["kind"] == "app"]
         kept = [e for e in kept if not (e["kind"] == "home" and any(o["target"] == e["target"] and touches(e, o) and (o["end"] is None) >= (e["end"] is None) for o in outside))]
         for e in kept:
-            e["id"] = f"{e['kind']}-{e['target'] or 'rumah'}-{round(e['start'])}"
+            e["id"] = f"{e['kind']}-{e['target'] or 'home'}-{round(e['start'])}"
         return kept
 
 
@@ -473,7 +474,7 @@ class Collector:
                 continue
             sums = {}
             for name, value in mine:
-                label = next((text for pattern, text in machine["containers"].items() if re.fullmatch(pattern, name)), "lainnya")
+                label = next((text for pattern, text in machine["containers"].items() if re.fullmatch(pattern, name)), "other")
                 sums[label] = sums.get(label, 0) + value
             out[machine["id"]] = (len(mine), [{"name": k, "pct": tidy(v)} for k, v in sorted(sums.items(), key=lambda kv: -kv[1])])
         return out

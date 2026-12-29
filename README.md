@@ -2,7 +2,7 @@
 
 One page that answers one question: is everything at home running?
 
-It opens on a phone, a tablet or a laptop, says "all normal" or what is wrong, and lets you drag back through the last 24 hours to see how it looked at the time. The interface is in Indonesian.
+It opens on a phone, a tablet or a laptop, says "all normal" or what is wrong, and lets you drag back through the last 24 hours to see how it looked at the time.
 
 ![Dashboard on a laptop with everything running normally](docs/screenshots/laptop-normal.webp)
 
@@ -19,7 +19,7 @@ It opens on a phone, a tablet or a laptop, says "all normal" or what is wrong, a
 
 **The line is the last 24 hours.** Each spike is an event. Drag the handle, or use the arrow keys, and the whole page shows that moment.
 
-![The page at 12.18 yesterday, when one machine stopped sending data](docs/screenshots/laptop-rewind.webp)
+![The page at 12:18 yesterday, when one machine stopped sending data](docs/screenshots/laptop-rewind.webp)
 
 **It does not pretend.** When data stops arriving, the numbers fade and the page says how old they are. A value that is missing is shown as missing.
 
