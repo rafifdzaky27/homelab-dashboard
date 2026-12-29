@@ -7,14 +7,18 @@ import path from 'node:path';
 const ROOT = path.join(import.meta.dirname, '../web');
 const OWN = path.join(import.meta.dirname, '../private');
 const TYPE = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2' };
-export function serve(port, publicOnly = false) {
+// `installed` makes it answer like an installed copy: { version, seen: [], delay } with versioned addresses.
+export function serve(port, publicOnly = false, installed = null) {
   return new Promise((ok) => {
     const s = http.createServer((q, r) => {
-      const p = decodeURIComponent(new URL(q.url, 'http://x').pathname);
+      let p = decodeURIComponent(new URL(q.url, 'http://x').pathname);
+      if (installed) { installed.seen.push(p); p = p.replace(/^\/v-[0-9a-f]+/, ''); }
       const own = path.join(OWN, p.replace(/^\/assets\//, ''));
       const f = !publicOnly && p.startsWith('/assets/devices/') && own.startsWith(OWN + path.sep) && fs.existsSync(own) ? own : path.join(ROOT, p.endsWith('/') ? `${p}index.html` : p);
-      if (!(f.startsWith(ROOT + path.sep) || f === own) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404).end();
+      if (!(f.startsWith(ROOT + path.sep) || f === own) || !(fs.existsSync(f) || (installed && p === '/data.json')) || fs.statSync(f, { throwIfNoEntry: false })?.isDirectory()) return r.writeHead(404).end();
       r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] ?? 'application/octet-stream' });
+      if (installed && p === '/') return setTimeout(() => r.end(fs.readFileSync(f, 'utf8').replace(/(href|src)="(js\/|css\/|assets\/font\/)/g, `$1="v-${installed.version}/$2`)), installed.delay);
+      if (installed && p === '/data.json') return setTimeout(() => r.end(installed.data()), installed.delay);
       fs.createReadStream(f).pipe(r);
     }).listen(port, '127.0.0.1', () => ok(s));
   });

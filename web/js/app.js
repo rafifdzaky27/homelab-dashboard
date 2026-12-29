@@ -17,7 +17,9 @@ const sample = new URLSearchParams(location.search).get('state')?.replace(/[^a-z
 const ALIAS = { rewind: 'normal', loading: 'normal' };
 const base = sample ? `samples/${ALIAS[sample] ?? sample}/` : '';
 
-const s = { data: null, history: null, position: null, drag: null, clockOffset: 0, day: undefined, stale: false };
+// deploy.sh puts a version in the address of the installed copy.
+const installed = /\/v-[0-9a-f]+\//.test(import.meta.url);
+const s = { data: null, remembered: false, history: null, position: null, drag: null, clockOffset: 0, day: undefined, stale: false };
 
 const now = () => {
   if (sample && s.data) return s.data.now + (sample === 'stale' ? 6 * 60e3 + 5e3 : 12e3);
@@ -37,10 +39,21 @@ async function loadData() {
   if (sample === 'loading') return;
   try {
     s.data = readData(await read('data.json'));
+    s.remembered = false;
   } catch (e) {
     // The last data stays on screen and turns stale by its own age.
     console.warn(e.message);
   }
+  render();
+}
+
+/** The numbers of the last visit, shown as old ones until the server has answered. */
+async function recallData() {
+  const answer = await globalThis.caches?.match('/data.json');
+  const raw = await answer?.json();
+  if (!raw || s.data) return;
+  s.data = readData(raw);
+  s.remembered = true;
   render();
 }
 
@@ -60,7 +73,7 @@ function route() {
 function buildView() {
   if (!s.data) return { loading: true, now: Date.now() + s.clockOffset, status: { level: 'loading', icon: 'loader-circle', sentence: 'Loading data', sub: 'Fetching the latest numbers' }, rewind: null };
   const t = now();
-  s.stale = t - s.data.now > (s.data.stale_after_s ?? 120) * 1000;
+  s.stale = s.remembered || t - s.data.now > (s.data.stale_after_s ?? 120) * 1000;
   if (s.stale) s.position = null;
   return s.position === null ? currentView(s.data, t, s.stale) : pastView(s.data, s.history, s.position, t);
 }
@@ -208,15 +221,17 @@ content.addEventListener('keydown', (e) => {
 document.documentElement.classList.toggle('classic-scrollbar', innerWidth > document.documentElement.clientWidth);
 if (sample === 'rewind') { s.position = Date.parse('2026-12-28T12:18:00+07:00'); loadHistory(); }
 render();
+if (installed) recallData().catch(() => {});
 loadData();
 setInterval(() => { if (!document.hidden) loadData(); }, INTERVAL);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadData(); });
 // Only the age text changes every second; everything else waits for new data.
 setInterval(() => {
   if (!s.data || document.hidden || sample) return;
-  const age = now() - s.data.now, stale = age > (s.data.stale_after_s ?? 120) * 1000;
+  const age = now() - s.data.now, stale = s.remembered || age > (s.data.stale_after_s ?? 120) * 1000;
   if (stale !== s.stale) render();
   else if (!stale && s.position === null && route().page === 'home') document.getElementById('updated').textContent = `Updated ${duration(age)} ago`;
 }, 1000);
 let resizeFrame = 0;
 addEventListener('resize', () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(render); });
+if (installed) navigator.serviceWorker?.register('/sw.js').catch((e) => console.warn(e.message));

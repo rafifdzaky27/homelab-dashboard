@@ -55,6 +55,7 @@ flowchart LR
 - **The browser only reads two JSON files.** It has no credentials and no access to Prometheus, and it loads nothing from other sites.
 - **The alert rules decide what is a problem.** The collector reads the state of the rules that also send the notifications and has no limits of its own, so the page and the alerts cannot disagree.
 - **Only listed machines exist.** The collector asks for the names in its config and nothing else. It refuses to write a file that holds an address, an e-mail or a technical machine name.
+- **The page lives on the device.** A service worker opens it at once, even over a bad connection, and fetches updates for the next visit. Numbers always come from the server; those of the last visit are shown as old until it answers.
 - **Redraws change the page in place.** Scroll position, keyboard focus and open panels survive a refresh.
 
 The JSON format is described in [docs/data-format.md](docs/data-format.md).

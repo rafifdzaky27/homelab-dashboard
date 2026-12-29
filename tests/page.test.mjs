@@ -259,6 +259,33 @@ describe('data', { concurrency: 4 }, () => {
   });
 });
 
+test('an installed page opens from the device and updates itself for the next visit', { timeout: 30000 }, async (t) => {
+  const sample = await (await fetch(`${base}/samples/normal/data.json`)).json();
+  const site = { version: 'aaa', seen: [], delay: 0, data: () => JSON.stringify({ ...sample, updated_at: new Date().toISOString() }) };
+  const own = await serve(0, true, site), address = `http://127.0.0.1:${own.address().port}/`;
+  const context = await browser.newContext({ viewport: LAPTOP }), page = await context.newPage();
+  t.after(async () => { await context.close(); own.closeAllConnections(); own.close(); });
+  const cached = (part) => page.waitForFunction(async (x) => (await (await caches.match('/'))?.text())?.includes(x), part);
+  await page.goto(address); await cached('v-aaa');
+  await page.reload(); await page.waitForSelector('#handle');
+
+  // From here on the server takes three seconds for the page and for the numbers.
+  site.delay = 3000; site.version = 'bbb'; site.seen.length = 0;
+  const start = Date.now();
+  await page.goto('about:blank'); await page.goto(address);
+  await page.waitForSelector('.header .stale');
+  assert.ok(Date.now() - start < 1500, 'the page waited for the server');
+  assert.match(await status(page), /Last data/, 'remembered numbers are called old');
+  assert.equal(site.seen.filter((p) => /\.(js|css|woff2)$/.test(p) && p.startsWith('/v-')).length, 0);
+  await page.waitForSelector('#handle');
+  assert.match(await status(page), /All normal/);
+
+  await cached('v-bbb'); site.delay = 0;
+  await page.reload(); await page.waitForSelector('#handle');
+  assert.match(await page.getAttribute('script[src]', 'src'), /^v-bbb/);
+  await page.waitForFunction(async () => (await (await caches.open('homelab')).keys()).every((r) => !r.url.includes('v-aaa')));
+});
+
 test('apps open in one tap and touch targets are large enough', async () => {
   const page = await open('normal', PHONE, { hasTouch: true });
   assert.equal(await page.getAttribute('[data-key="jellyfin"] .open', 'target'), '_blank');
