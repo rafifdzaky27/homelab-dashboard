@@ -2,8 +2,8 @@
 // fog shader to static textures, and packs the Lucide icons into one sprite. The sources
 // and the device photos are not in the repository; the photos go to pribadi/.
 //
-// Usage: PLAYWRIGHT=/path/to/node_modules/playwright LUCIDE=/path/to/svgs INTER=/path/to/InterVariable.woff2 \
-//        node tools/build-assets.cjs
+// Usage: PLAYWRIGHT=/path/to/node_modules/playwright LUCIDE=/path/to/svgs \
+//        node tools/build-assets.cjs, then tools/shrink-assets.py for the font and the fog
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
@@ -108,5 +108,4 @@ const FOG = {
     });
     fs.writeFileSync(path.join(OUT, 'ikon/lucide.svg'), `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols.join('\n')}\n</svg>\n`);
   }
-  if (process.env.INTER) { fs.mkdirSync(path.join(OUT, 'font'), { recursive: true }); fs.copyFileSync(process.env.INTER, path.join(OUT, 'font/InterVariable.woff2')); }
 })();

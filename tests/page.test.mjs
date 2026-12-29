@@ -131,6 +131,16 @@ describe('detail panel', { concurrency: 4 }, () => {
     await page.close();
   });
 
+  test('memory and disks are shown in MB, GB or TB next to the percentage', async () => {
+    const page = await open('normal');
+    const text = async (id) => { await page.evaluate((h) => { location.hash = h; }, `mesin/${id}`); await page.waitForSelector(`dialog[open][data-isi="mesin/${id}"]`); return page.textContent('#isi-detail'); };
+    const nuvio = await text('nuvio');
+    assert.match(nuvio, /CPU2 core8%/); assert.match(nuvio, /RAM2,2 dari 3,8 GB59%/); assert.match(nuvio, /Disk29,8 dari 62 GB48%/); assert.match(nuvio, /817 MB21%/);
+    assert.match(await text('server'), /SSD184 dari 348 GB53%/);
+    assert.match(await text('mybook'), /Terisi2,8 dari 3,6 TB78%/);
+    await page.close();
+  });
+
   test('browser back closes it, an address opens it, an unknown id is ignored', async () => {
     const page = await open('normal');
     await page.click('a[href="#mesin/claude"]'); await page.waitForSelector('dialog[open]');

@@ -1,5 +1,5 @@
 /* Values from desain/variabel.json, one block per layout. */
-@font-face { font-family: Inter; src: url(../aset/font/InterVariable.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Inter; src: url(../aset/font/Inter.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
 
 :root {
   --font-utama: Inter, system-ui, sans-serif;

@@ -432,6 +432,32 @@ class Collector:
                 put(self.config.drive["id"], "disk", values)
         return out
 
+    def sizes(self):
+        """{id: {cores, ram_bytes, disk_bytes}}: what a percentage is a percentage of."""
+        c, m, out = self.config, self.measure, {}
+        hosts = f'job="node",host=~"{one_of(c.hosts)}"'
+
+        def put(ident, field, value):
+            if ident and value:
+                out.setdefault(ident, {})[field] = round(value)
+
+        for field, expr in (("cores", f'count by(host)(node_cpu_seconds_total{{{hosts},mode="idle"}})'),
+                            ("ram_bytes", f"max by(host)(node_memory_MemTotal_bytes{{{hosts}}})"),
+                            ("disk_bytes", f'max by(host)(node_filesystem_size_bytes{{{hosts},mountpoint="/"}})')):
+            for labels, value in self.prom.query(expr):
+                put(m.owner(labels), field, value)
+        storage = one_of(c.server["storage"])
+        for field, expr in (("cores", "max(proxmox_node_cpustat_cpus_ratio)"),
+                            ("ram_bytes", "max(proxmox_node_memory_memtotal_bytes)"),
+                            # The size of the fullest storage, because that is the one whose percentage is shown.
+                            ("disk_bytes", f'max by(storage)(proxmox_storage_total_bytes{{storage=~"{storage}"}}) and topk(1, max by(storage)(proxmox_storage_used_bytes{{storage=~"{storage}"}})/max by(storage)(proxmox_storage_total_bytes{{storage=~"{storage}"}}))')):
+            for _, value in self.prom.query(expr):
+                put(c.server["id"], field, value)
+        if c.drive:
+            for _, value in self.prom.query(f'max(node_filesystem_size_bytes{{job="node",host="{c.drive["host"]}",mountpoint="{c.drive["mountpoint"]}"}})'):
+                put(c.drive["id"], "disk_bytes", value)
+        return out
+
     def containers(self):
         """{machine id: (count, [{name, pct}])}. Names come from the config, never from Docker."""
         c, out = self.config, {}
@@ -513,7 +539,7 @@ class Collector:
         for p in problems:
             if p["target"] and p["kind"] not in ("app", "home", "certificate"):
                 worst[p["target"]] = max(worst.get(p["target"], p["level"]), p["level"], key=RANK.get)
-        containers = self.containers()
+        containers, sizes = self.containers(), self.sizes()
 
         def machine(entry, group):
             found = series.get(entry["id"], {})
@@ -526,7 +552,7 @@ class Collector:
                 "id": entry["id"], "group": group, "name": entry["name"], "subtitle": entry.get("subtitle"),
                 "status": worst.get(entry["id"]) or (None if unknown else "ok"),
                 **{k: latest.get(k) for k in ("cpu", "ram", "disk", "temp", "uptime_s")},
-                "disk_label": entry.get("disk_label"), "containers": count, "container_ram": ram, "grafana_url": c.grafana,
+                **sizes.get(entry["id"], {}), "disk_label": entry.get("disk_label"), "containers": count, "container_ram": ram, "grafana_url": c.grafana,
                 "history": {"step_s": MINUTE, **history} if history else None,
             })
 
@@ -548,7 +574,7 @@ class Collector:
             disk = series.get(c.drive["id"], {}).get("disk", [None])[-1]
             devices.append(without_none({
                 "id": c.drive["id"], "group": "physical", "name": c.drive["name"], "subtitle": c.drive.get("subtitle"), "size": c.drive.get("size"),
-                "disk": disk, "status": worst.get(c.drive["id"]) or ("ok" if disk is not None else None),
+                "disk": disk, **sizes.get(c.drive["id"], {}), "status": worst.get(c.drive["id"]) or ("ok" if disk is not None else None),
             }))
         devices += [machine(m, m["group"]) for m in c.machines]
 

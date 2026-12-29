@@ -129,6 +129,7 @@ The tests drive the page in Chromium. They check every state at 15 widths from 3
 | `tools/build-samples.mjs` | Writes the sample data |
 | `tools/build-illustrations.mjs` | Draws the device pictures |
 | `tools/build-assets.cjs` | Prepares the background, fog, logos and icons from the design files, which are not published |
+| `tools/shrink-assets.py` | Shrinks the font and the fog |
 | `tools/screenshots.mjs` | Takes the screenshots above |
 
 To use pictures of your own devices, put them in `pribadi/perangkat/` under the same names as in `web/aset/perangkat/`. Git ignores that folder and the local server prefers it.

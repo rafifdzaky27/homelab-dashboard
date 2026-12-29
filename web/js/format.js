@@ -42,6 +42,20 @@ const koma = (n, angka = 1) => n.toFixed(angka).replace('.', ',');
 export const persen = (v) => `${Math.round(v)}%`;
 export const respons = (ms) => (ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${koma(ms / 1000)} dtk`);
 
+/** Memory and disks count in steps of 1024, like the settings of the machines do: "586 MB", "2,3 GB". */
+export function kapasitas(byte) {
+  const satuan = ['MB', 'GB', 'TB'];
+  let n = byte / 1024 ** 2, i = 0;
+  while (n >= 1000 && i < 2) { n /= 1024; i++; }
+  return `${i && n < 100 ? koma(n).replace(',0', '') : Math.round(n)} ${satuan[i]}`;
+}
+
+/** "2,3 dari 3,8 GB", or "586 MB dari 1,4 GB" when the units differ. */
+export function terpakai(pct, total) {
+  const a = kapasitas((pct / 100) * total), b = kapasitas(total);
+  return `${a.split(' ')[1] === b.split(' ')[1] ? a.split(' ')[0] : a} dari ${b}`;
+}
+
 export function ukuran(byte) {
   const satuan = ['B', 'KB', 'MB', 'GB', 'TB'];
   let i = 0;

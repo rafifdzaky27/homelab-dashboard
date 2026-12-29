@@ -55,7 +55,7 @@ export function tampilanMundur(data, riwayat, t, kini) {
 
   const perangkat = data.devices.map((d) => {
     const r = riwayat?.devices[d.id];
-    const dasar = { id: d.id, group: d.group, name: d.name, subtitle: d.subtitle, size: d.size, disk_label: d.disk_label, containers: d.containers, grafana_url: d.grafana_url };
+    const dasar = { id: d.id, group: d.group, name: d.name, subtitle: d.subtitle, size: d.size, disk_label: d.disk_label, cores: d.cores, ram_bytes: d.ram_bytes, disk_bytes: d.disk_bytes, containers: d.containers, grafana_url: d.grafana_url };
     if (!r) return { ...dasar, status: 'unknown', tanpaRiwayat: !!riwayat };
     const p = milik(d.id), n = 18;
     const potong = (deret) => deret?.slice(Math.max(0, i - n), i + 1);

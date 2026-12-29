@@ -272,6 +272,7 @@ dialog[open]::backdrop { animation: muncul .2s; }
 .kolom-kiri { flex: none; }
 .kepala-grafik { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 15px; }
 .kepala-grafik b { font-size: 24px; }
+.kepala-grafik .label { margin-left: 10px; }
 .bidang { position: relative; }
 .tanda { position: absolute; width: 100px; margin-left: -50px; text-align: center; font-size: 13px; white-space: nowrap; }
 .sumbu { position: absolute; left: 0; right: 0; bottom: 1px; height: 16px; font-size: 13px; color: var(--teks-pendukung); }
@@ -279,7 +280,9 @@ dialog[open]::backdrop { animation: muncul .2s; }
 .sumbu span:first-child { translate: -1px 0; }
 .sumbu span:last-child { left: auto !important; right: 0; translate: 0 0; }
 .kisi-pil { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.pil { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 14px; background: var(--kaca-isi); }
+.pil { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; min-height: 40px; padding: 4px 14px; border-radius: 14px; background: var(--kaca-isi); }
+.pil.lebar, .pil.lebar + .pil:last-child { grid-column: 1 / -1; }
+.rincian { display: flex; align-items: center; gap: 12px; }
 .kisi-pil.tinggi .pil { min-height: 44px; }
 .kisi-pil.tinggi .angka { font-size: 16px; }
 .judul-kecil { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 600; }
@@ -287,7 +290,9 @@ dialog[open]::backdrop { animation: muncul .2s; }
 .container-ram, .container-ram ul { display: flex; flex-direction: column; gap: 12px; }
 .container-ram li { display: flex; align-items: center; gap: 10px; height: 20px; font-size: 14px; }
 .container-ram li > span:first-child { width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.container-ram li b { width: 58px; text-align: right; font-weight: 600; font-size: 15px; white-space: nowrap; }
 .container-ram li .angka { width: 44px; text-align: right; font-size: 15px; }
+.container-ram li b + .angka { width: 34px; font-weight: 400; font-size: var(--ukuran-label); color: var(--teks-pendukung); }
 .aksi-baris { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
 .aksi { flex: 1 0 calc(50% - 5px); display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 24px; background: var(--kaca-tombol); font-size: 15px; font-weight: 600; }
 .aksi.utama { background: #fff; color: var(--teks-gelap); }

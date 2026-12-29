@@ -71,6 +71,10 @@ class Fake:
             return [({"host": h, "name": n}, v) for h in hosts for n, v in (("app-db-1", 12), ("app-web-1", 5), ("app-web-2", 4), ("token-keeper", 3))]
         if "homelab_device" in expr:
             return [({"__name__": f"homelab_device_{k}", "device": d}, v) for d in ("laptop", STRANGER) for k, v in (("online", 0), ("last_seen", NOW - HOUR), ("sent", 10), ("received", 20))]
+        if expr.startswith("count by(host)"):
+            return [({"host": h}, 2) for h in hosts]
+        if expr.startswith(("max by(host)(node_memory_MemTotal", "max by(host)(node_filesystem_size")):
+            return [({"host": h}, 4e9) for h in hosts]
         if "proxmox" in expr or "hwmon" in expr:
             return [({}, 42)]
         if "/media/films" in expr:
@@ -147,6 +151,12 @@ class AllowList(Base):
         nuvio = self.one(data["devices"], "nuvio")
         self.assertEqual(nuvio["containers"], 4)
         self.assertEqual(nuvio["container_ram"], [{"name": "database", "pct": 12}, {"name": "web", "pct": 9}, {"name": "lainnya", "pct": 3}])
+
+    def test_sizes_are_given_for_listed_machines(self):
+        devices = self.data()["devices"]
+        nuvio = self.one(devices, "nuvio")
+        self.assertEqual((nuvio["cores"], nuvio["ram_bytes"], nuvio["disk_bytes"]), (2, 4_000_000_000, 4_000_000_000))
+        self.assertIn("disk_bytes", self.one(devices, "mybook"))
 
     def test_a_file_with_an_address_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:

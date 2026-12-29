@@ -1,5 +1,5 @@
 import { esc, ikon } from './dom.js';
-import { jam, lama, menyala, persen, respons, ukuran } from './format.js';
+import { jam, kapasitas, lama, menyala, persen, respons, terpakai, ukuran } from './format.js';
 import { grafikRinci } from './grafik.js';
 import { barisMesin, ikonBenda, layar, lencana, nilai, statusTampil, tautLuar } from './komponen.js';
 import { keteranganMasalah } from './tampilan.js';
@@ -16,6 +16,11 @@ const kepala = (id, nama, sub, status) => `<div class="pegangan" id="pegangan" d
   <div class="nama-detail"><h2 id="judul-detail">${esc(nama)}</h2><p class="label">${esc(sub)}</p></div>${status ? lencana(status) : ''}
   <button type="button" class="tutup" id="tutup" aria-label="Tutup">${ikon('x', 20)}</button></header>`;
 const pil = (label, v, f, kelas = '') => (v == null ? '' : `<p class="pil ${kelas}"><span class="label">${label}</span>${nilai(v, f)}</p>`);
+const pilDisk = (d) => {
+  const label = d.disk_label ?? (d.id === 'mybook' ? 'Terisi' : 'Disk');
+  if (d.disk == null || !d.disk_bytes) return pil(label, d.disk);
+  return `<p class="pil lebar"><span class="label">${label}</span><span class="rincian"><span class="label">${terpakai(d.disk, d.disk_bytes)}</span>${nilai(d.disk)}</span></p>`;
+};
 const pilTeks = (label, teks) => (teks ? `<p class="pil"><span class="label">${label}</span><span class="angka">${esc(teks)}</span></p>` : '');
 const tombol = (url, teks, kelas) => (url ? `<a class="aksi ${kelas}" href="${esc(url)}" ${tautLuar}>${esc(teks)}${ikon('arrow-up-right', 17)}</a>` : '');
 
@@ -30,8 +35,9 @@ function grafik(nama, d, kunci, v, lebar) {
   const deret = d.history?.[kunci];
   if (!deret) return '';
   const akhir = v.mundur?.t ?? v.data.kini, awal = akhir - deret.length * d.history.step_s * 1000;
-  const g = grafikRinci({ nilai: deret, w: lebar, h: { hp: 108, tegak: 142 }[layar()] ?? 142, awal, akhir, satuan: persen });
-  return `<section class="grafik" data-kunci="${kunci}"><p class="kepala-grafik"><span>${nama}</span><b class="angka">${d[kunci] == null ? '–' : persen(d[kunci])}</b></p>${g}</section>`;
+  const g = grafikRinci({ nilai: deret, w: lebar, h: ({ hp: 108 }[layar()] ?? 142) - (d.container_ram && layar() !== 'tegak' ? { hp: 10 }[layar()] ?? 18 : 0), awal, akhir, satuan: persen });
+  const rinci = kunci === 'cpu' ? d.cores && `${d.cores} core` : d.ram != null && d.ram_bytes && terpakai(d.ram, d.ram_bytes);
+  return `<section class="grafik" data-kunci="${kunci}"><p class="kepala-grafik"><span>${nama}${rinci ? `<span class="label">${rinci}</span>` : ''}</span><b class="angka">${d[kunci] == null ? '–' : persen(d[kunci])}</b></p>${g}</section>`;
 }
 
 function detailMesin(d, v, lebar) {
@@ -39,7 +45,7 @@ function detailMesin(d, v, lebar) {
   const apps = v.apps.filter((a) => a.host === d.id);
   const container = d.container_ram?.length ? containerRam(d) : '';
   const fakta = [
-    pil(d.disk_label ?? (d.id === 'mybook' ? 'Terisi' : 'Disk'), d.disk), pil('Suhu', d.temp, (x) => `${Math.round(x)} °C`), pil('Menyala', d.uptime_s, menyala),
+    pilDisk(d), pil('Suhu', d.temp, (x) => `${Math.round(x)} °C`), pil('Menyala', d.uptime_s, menyala),
     d.last_seen && d.status === 'offline' ? pilTeks('Terakhir terlihat', `${lama(v.kini - d.last_seen)} lalu`) : '',
     t && !v.mundur ? pilTeks('Sistem', t.os) + pilTeks('Jalur', { relay: 'Lewat relay', direct: 'Langsung' }[t.path]) + pil('Terkirim', t.rx_bytes, ukuran) + pil('Diterima', t.tx_bytes, ukuran) : '',
   ].join('');
@@ -54,7 +60,7 @@ function detailMesin(d, v, lebar) {
 function containerRam(d) {
   const lima = d.container_ram.slice(0, 5), penuh = Math.max(1, Math.ceil((lima[0].pct + 0.01) / 5) * 5);
   return `<section class="container-ram"><p class="judul-kecil"><b>RAM per container</b><span class="label">${lima.length} terbesar dari ${d.containers}</span></p>
-    <ul>${lima.map((c) => `<li><span>${esc(c.name)}</span><div class="bilah"><i style="width:${((c.pct / penuh) * 100).toFixed(1)}%"></i></div>${nilai(c.pct)}</li>`).join('')}</ul></section>`;
+    <ul>${lima.map((c) => `<li><span>${esc(c.name)}</span><div class="bilah"><i style="width:${((c.pct / penuh) * 100).toFixed(1)}%"></i></div>${d.ram_bytes ? `<b>${kapasitas((c.pct / 100) * d.ram_bytes)}</b>` : ''}${nilai(c.pct)}</li>`).join('')}</ul></section>`;
 }
 
 function detailInfra(v) {

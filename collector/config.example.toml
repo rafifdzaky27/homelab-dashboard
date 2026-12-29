@@ -17,8 +17,8 @@ temperature = { host = "guest-that-sees-the-sensors", chip = "platform_coretemp_
 [drive]                        # optional: a disk that is mounted in one of the machines
 id = "mybook"
 name = "My Book"
-subtitle = "Harddisk film · 3,7 TB"
-size = "3,7 TB"
+subtitle = "Harddisk film · 3,6 TB"
+size = "3,6 TB"
 host = "media-01"
 mountpoint = "/media/films"
 alert = "MyBookAlmostFull"     # name of its own alert rule

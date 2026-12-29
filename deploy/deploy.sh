@@ -26,6 +26,8 @@ else
   cp -r web "$stage/opt/web"
   rm -rf "$stage"/opt/web/{contoh,data.json,riwayat.json}
   [ -d pribadi/perangkat ] && cp pribadi/perangkat/* "$stage/opt/web/aset/perangkat/"
+  version=v-$(cd "$stage/opt/web" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-10)
+  sed -i -E "s#(href|src)=\"(js/|css/|aset/font/)#\1=\"$version/\2#" "$stage/opt/web/index.html"
   cp pribadi/{collector.toml,links.caddy} "$stage/etc/"
   cp deploy/homelab-dashboard.service "$stage/units/"
 fi

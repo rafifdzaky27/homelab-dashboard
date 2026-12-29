@@ -63,7 +63,7 @@ const devices = [
   { id: 'laptop', group: 'physical', name: 'Laptop', subtitle: 'Vivobook Pro 15 · CachyOS', status: 'online' },
   { id: 'ipad', group: 'physical', name: 'iPad', subtitle: 'iPad Pro M2', status: 'offline', last_seen: iso(NOW - 185 * MIN) },
   { id: 'iphone', group: 'physical', name: 'iPhone', subtitle: 'iPhone 17', status: 'offline', last_seen: iso(NOW - 125 * MIN) },
-  { id: 'mybook', group: 'physical', name: 'My Book', subtitle: 'Harddisk film · 3,7 TB', size: '3,7 TB', status: 'ok', disk: 78 },
+  { id: 'mybook', group: 'physical', name: 'My Book', subtitle: 'Harddisk film · 3,6 TB', size: '3,6 TB', status: 'ok', disk: 78 },
   ...VM.map(([id, name, cpu, ram, disk, up, containers, cs, rs, seed]) => ({
     id, group: 'vm', name, status: 'ok', cpu, ram, disk, uptime_s: up * 3600, ...(containers ? { containers } : {}), grafana_url: '#contoh-grafana',
     history: { step_s: 60, cpu: series(cpu, cs, seed), ram: series(ram, rs, seed + 20) },
@@ -73,6 +73,12 @@ const devices = [
     history: { step_s: 60, cpu: series(cpu, 1, 41 + i), ram: series(ram, 2, 51 + i) },
   })),
 ];
+const GB = 1024 ** 3;
+const SIZES = { server: [6, 31.2, 348], mybook: [null, null, 3726], nuvio: [2, 3.8, 62], jellyfin: [4, 2, 31], arr: [2, 3, 31], pitwall: [2, 1.4, 38], epigraph: [2, 2.9, 31], claude: [3, 5.8, 58], proxy: [1, 0.9, 11], monitoring: [2, 2.9, 38] };
+for (const d of devices.filter((x) => x.disk != null)) {
+  const [cores, ram, disk] = SIZES[d.id] ?? [1, 0.9, 15];
+  Object.assign(d, cores ? { cores, ram_bytes: Math.round(ram * GB) } : {}, { disk_bytes: Math.round(disk * GB) });
+}
 const nuvio = devices.find((d) => d.id === 'nuvio');
 nuvio.history = { step_s: 60, cpu: fit(noise(90, 11), 3, 31, 8), ram: fit(stretch(noise(12, 9), 90), 57, 62, 59) };
 nuvio.container_ram = [['aplikasi', 21], ['database', 14], ['cache', 8], ['proxy', 5], ['worker', 4]].map(([name, pct]) => ({ name, pct }));

@@ -24,7 +24,7 @@ Read every 30 seconds.
 
 `kind` is `silent`, `reboot`, `app`, `home` (an app that only fails from inside the network), `disk`, `memory`, `service`, `certificate`, `internet` or `other`. `level` is `warning`, `down` or `internet`.
 
-A device has `id`, `group`, `name` and `status`. `group` is `physical`, `vm` or `infra`. `status` is `ok`, `warning`, `down`, `online` or `offline`; an offline device is not a problem, and a device without `status` is shown as unknown. Optional fields: `subtitle`, `cpu`, `ram`, `disk`, `disk_label`, `temp`, `uptime_s`, `containers`, `container_ram`, `size`, `last_seen`, `grafana_url`, and `history` with `step_s`, `cpu` and `ram`.
+A device has `id`, `group`, `name` and `status`. `group` is `physical`, `vm` or `infra`. `status` is `ok`, `warning`, `down`, `online` or `offline`; an offline device is not a problem, and a device without `status` is shown as unknown. Optional fields: `subtitle`, `cpu`, `ram`, `disk`, `disk_label`, `temp`, `uptime_s`, `cores`, `ram_bytes` and `disk_bytes` (the sizes that the percentages refer to), `containers`, `container_ram`, `size`, `last_seen`, `grafana_url`, and `history` with `step_s`, `cpu` and `ram`.
 
 ## riwayat.json
 
