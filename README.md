@@ -7,7 +7,7 @@ It opens on a phone, a tablet or a laptop, says "all normal" or what is wrong, a
 ![Dashboard on a laptop with everything running normally](docs/screenshots/laptop-normal.webp)
 
 > [!NOTE]
-> The page is finished and runs on sample data. The collector that fills it from Prometheus is the next step and is not in this repository yet. Every number in these screenshots is made up.
+> Every number in these screenshots is made up. They come from the sample data in `web/contoh/`.
 
 ## What it does
 
@@ -45,14 +45,16 @@ It opens on a phone, a tablet or a laptop, says "all normal" or what is wrong, a
 
 ```mermaid
 flowchart LR
-  P[Prometheus and Alertmanager] -->|every 30 s, planned| C[Collector]
+  T[Tailscale sender] --> P
+  P[Prometheus and its alert rules] -->|every 30 s| C[Collector]
   C --> J[data.json and riwayat.json]
   J -->|static files| B[Browser]
 ```
 
 - **Plain HTML, CSS and JavaScript modules.** There is no framework, no build step and no database.
 - **The browser only reads two JSON files.** It has no credentials and no access to Prometheus, and it loads nothing from other sites.
-- **The server decides what is a problem.** Status and limits are in the JSON, so the page and the alerts cannot disagree.
+- **The alert rules decide what is a problem.** The collector reads the state of the rules that also send the notifications and has no limits of its own, so the page and the alerts cannot disagree.
+- **Only listed machines exist.** The collector asks for the names in its config and nothing else. It refuses to write a file that holds an address, an e-mail or a technical machine name.
 - **Redraws change the page in place.** Scroll position, keyboard focus and open panels survive a refresh.
 
 The JSON format is described in [docs/data-format.md](docs/data-format.md).
@@ -81,15 +83,30 @@ Open <http://localhost:4173/?keadaan=normal>. Change the last word to see anothe
 | `?keadaan=banyak` | Several problems at once |
 | `?keadaan=sebagian` | Missing values and long names |
 
+## Use your own data
+
+The collector is one Python file (3.11 or newer) without dependencies. It needs a Prometheus with node, probe and Proxmox metrics, and alert rules named as in `collector/collector.py`.
+
+```bash
+cp collector/config.example.toml my-config.toml    # fill in your machines, keep it out of Git
+python3 collector/collector.py --config my-config.toml --out web --once
+npm start
+```
+
+Open <http://localhost:4173/>. Without `--once` it writes `data.json` every 30 seconds and `riwayat.json` every five minutes. When Prometheus or its rules stop, it writes nothing, so the page shows old data as old.
+
+`collector/tailscale_sender.py` is optional. It runs on a machine in your tailnet and sends whether your listed laptop, tablet or phone is online.
+
 ## Tests
 
 ```bash
 npm install
 npx playwright install chromium
 npm test
+npm run test:collector
 ```
 
-The tests drive the page in Chromium. They check every state at 15 widths from 320 to 2560 pixels, the handle with mouse and keyboard, the panels, stale data, a device with a wrong clock, a server that cannot be reached, and reduced motion.
+The tests drive the page in Chromium. They check every state at 15 widths from 320 to 2560 pixels, the handle with mouse and keyboard, the panels, stale data, a device with a wrong clock, a server that cannot be reached, and reduced motion. The collector runs against a made-up Prometheus that always offers an unlisted machine, which must never show up.
 
 ## Files
 
@@ -97,7 +114,8 @@ The tests drive the page in Chromium. They check every state at 15 widths from 3
 |---|---|
 | `web/` | The page. Everything except `web/contoh/` goes on the server |
 | `web/contoh/` | Sample data, one folder per state |
-| `tests/` | Browser tests |
+| `collector/` | The collector, its example config and the Tailscale sender |
+| `tests/` | Browser and collector tests |
 | `tools/serve.mjs` | Local server |
 | `tools/build-samples.mjs` | Writes the sample data |
 | `tools/build-illustrations.mjs` | Draws the device pictures |

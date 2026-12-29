@@ -1,0 +1,74 @@
+# Copy to a private place and fill in your own machines. Only what is listed here
+# is ever asked for, counted or shown.
+
+prometheus = "http://127.0.0.1:9090"
+stale_after_s = 120            # age at which the page calls the data old
+utc_offset_hours = 7
+grafana_url = "/buka/grafana"  # a redirect, so no address ends up in the public file
+
+[server]                       # the Proxmox host
+id = "server"
+name = "Server"
+subtitle = "ThinkCentre M920s · i5-8500 · 32 GB"
+disk_label = "SSD"
+storage = ["local", "local-lvm"]   # the fullest one is shown
+temperature = { host = "guest-that-sees-the-sensors", chip = "platform_coretemp_0", sensor = "temp1" }
+
+[drive]                        # optional: a disk that is mounted in one of the machines
+id = "mybook"
+name = "My Book"
+subtitle = "Harddisk film · 3,7 TB"
+size = "3,7 TB"
+host = "media-01"
+mountpoint = "/media/films"
+alert = "MyBookAlmostFull"     # name of its own alert rule
+
+[[personal]]                   # devices reported by tailscale_sender.py
+id = "laptop"
+name = "Laptop"
+subtitle = "Vivobook Pro 15 · CachyOS"
+os = "CachyOS"
+
+[[machines]]
+id = "nuvio"                   # also selects the icon, see web/js/komponen.js
+group = "vm"                   # vm: its own card. infra: part of the infrastructure card
+name = "Nuvio"
+host = "app-01"                # the "host" label in Prometheus
+[machines.containers]          # container name or pattern = what the page calls it
+"app-db-1" = "database"
+"app-web-.*" = "web"
+
+[[machines]]
+id = "jellyfin"
+group = "vm"
+name = "Jellyfin keluarga"
+host = "media-01"
+cpu_from = "proxmox"           # for LXC containers, which see the processor of the whole server
+
+[[machines]]
+id = "pihole"
+group = "infra"
+name = "Pi-hole"
+host = "dns-02"
+
+[[apps]]
+id = "jellyfin"
+name = "Jellyfin"
+scope = "public"               # public or home
+probe = "Jellyfin"             # the "name" label of its check
+home_probe = "Jellyfin LAN"    # optional second check from inside the network
+host = "jellyfin"              # id of the machine it runs on
+url = "/buka/jellyfin"
+
+[[apps]]
+id = "pihole"
+name = "Pi-hole"
+scope = "home"
+probe = "Pi-hole"
+host = "pihole"
+url = "/buka/pihole"
+
+[[apps]]                       # without a probe it is only a link
+id = "grafana"
+name = "Grafana"
+url = "/buka/grafana"

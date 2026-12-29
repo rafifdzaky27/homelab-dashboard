@@ -1,5 +1,5 @@
 // Tiny static server for local work: node tools/serve.mjs [port] [--public]
-// Files in pribadi/ (not in the repository) replace the ones in web/aset/, unless --public is given.
+// Pictures in pribadi/perangkat/ (not in the repository) replace the ones in web/aset/perangkat/, unless --public is given.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ export function serve(port, publicOnly = false) {
     const s = http.createServer((q, r) => {
       const p = decodeURIComponent(new URL(q.url, 'http://x').pathname);
       const own = path.join(OWN, p.replace(/^\/aset\//, ''));
-      const f = !publicOnly && p.startsWith('/aset/') && own.startsWith(OWN + path.sep) && fs.existsSync(own) ? own : path.join(ROOT, p.endsWith('/') ? `${p}index.html` : p);
+      const f = !publicOnly && p.startsWith('/aset/perangkat/') && own.startsWith(OWN + path.sep) && fs.existsSync(own) ? own : path.join(ROOT, p.endsWith('/') ? `${p}index.html` : p);
       if (!(f.startsWith(ROOT + path.sep) || f === own) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404).end();
       r.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] ?? 'application/octet-stream' });
       fs.createReadStream(f).pipe(r);
